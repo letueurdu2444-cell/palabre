@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palabre, pour parler et jouer entre amis</title>
+<meta name="description" content="Messagerie, vocal et partage d'écran pour Windows. Gratuit, avec ton propre serveur.">
+<link rel="icon" href="logo.svg">
+<style>
+@font-face{font-family:Brico;src:url(bricolage.woff2);font-weight:200 800;font-display:swap}
+@font-face{font-family:Instru;src:url(instrument.woff2);font-weight:400 700;font-display:swap}
+:root{--deep:#0b1716;--side:#10201f;--bg:#162a28;--up:#1f3734;--line:#2f4c48;--ink:#e6efea;--soft:#a9c0b9;--am:#f0a63c;--r:32px;color-scheme:dark}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{background:var(--deep);color:var(--ink);font:400 1.08rem/1.6 Instru,"Segoe UI",sans-serif;padding:12px}
+h1,h2,h3{font-family:Brico,Instru,sans-serif;line-height:1.06;text-wrap:balance;letter-spacing:-.015em}
+a{color:var(--am)}:focus-visible{outline:3px solid var(--am);outline-offset:3px;border-radius:8px}
+main{display:grid;gap:12px;max-width:1400px;margin:0 auto}
+header{position:sticky;top:12px;z-index:5;max-width:1400px;margin:0 auto 12px;display:flex;align-items:center;gap:1.6rem;background:var(--side);border-radius:28px;padding:.55rem .6rem .55rem 1.2rem}
+.logo{display:flex;gap:.6rem;align-items:center;font:700 1.25rem Brico;margin-right:auto;color:inherit;text-decoration:none}
+nav{display:flex;gap:1.5rem}nav a{color:var(--soft);text-decoration:none;font-weight:600}nav a:hover{color:var(--ink)}
+.dl{display:inline-flex;align-items:center;background:var(--am);color:#10201f;text-decoration:none;font:700 1.2rem Brico;padding:1rem 1.8rem;border-radius:2rem}.dl.s{font-size:1rem;padding:.55rem 1.2rem}
+.dl:hover{background:#ffba55}.dl[aria-disabled=true]{background:var(--up);color:var(--soft)}
+.p{background:var(--bg);border-radius:var(--r);padding:clamp(26px,4.5vw,68px);overflow:hidden;min-width:0}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(28px,4vw,60px);align-items:center;min-height:min(680px,calc(100vh - 110px))}
+.top h1{font-size:clamp(2.6rem,5.2vw,4.6rem);font-weight:750;margin-bottom:1.1rem}.lead{color:var(--soft);font-size:1.2rem;max-width:36ch;margin-bottom:1.8rem}.meta{margin-top:.9rem;color:var(--soft);font-size:.98rem;min-height:1.6em}
+.shot{display:block;width:100%;height:auto;border-radius:18px}.top .shot{box-shadow:0 30px 80px #0008}
+h2{font-size:clamp(1.9rem,3.6vw,2.9rem);font-weight:700;margin-bottom:.8rem}
+.p p{color:var(--soft);max-width:52ch}.p ul{padding:0;margin-top:1.1rem;list-style:none}.p li{padding:.5rem 0;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.half{display:flex;flex-direction:column;padding-bottom:0}.half .shot{margin-top:auto;width:135%;max-width:none;border-radius:18px 0 0 0}.half ul{margin-bottom:2.2rem}
+.voc{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,5fr);gap:clamp(28px,4vw,60px);align-items:center;background:var(--side)}
+.amber{background:var(--am);color:#10201f}.amber p{color:#2f2a17}.amber .dl{background:#10201f;color:var(--am);margin-top:1.2rem}.amber .dl:hover{background:#1f3734}.amber .dl[aria-disabled=true]{opacity:.45}.amber :focus-visible{outline-color:#10201f}
+.maj{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,64px);margin-top:1.4rem}.maj h3{font-size:1.35rem;margin-bottom:.5rem}
+.news article{display:grid;grid-template-columns:5rem 1fr;gap:1.2rem;padding:1.2rem 0;border-top:1px solid var(--line)}.news b{font:700 1.2rem Brico;color:var(--am)}.news h3{font-size:1.2rem;margin-bottom:.3rem}.news ul{padding-left:1.1rem;color:var(--soft);list-style:disc;margin:0}.news li{border:0;padding:.1rem 0}
+details{border-top:1px solid var(--line);padding:1rem 0}summary{cursor:pointer;font:650 1.12rem Brico}details p{margin-top:.6rem}
+footer{max-width:1400px;margin:0 auto;padding:24px 20px 12px;color:var(--soft);font-size:.95rem;display:flex;flex-wrap:wrap;gap:.6rem 1.6rem}
+@media(max-width:860px){:root{--r:24px}nav{display:none}.top,.voc,.row,.maj{grid-template-columns:minmax(0,1fr)}.top{padding-right:clamp(26px,4.5vw,68px);min-height:0}.top .shot,.half .shot{width:100%}.half .shot{border-radius:14px 14px 0 0}.voc .shot{order:2}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="#"><img src="logo.svg" width="30" height="30" alt="">Palabre</a><nav aria-label="Pages"><a href="#app">L'appli</a><a href="#maj">Mettre à jour</a><a href="#nouveautes">Nouveautés</a></nav><a class="dl s" data-dl href="#">Télécharger</a></header>
+<main>
+  <section class="p top"><div><h1>Ton coin à toi pour parler et jouer.</h1><p class="lead">Messages, vocal, caméra et partage d'écran entre amis. Tu crées ton serveur, tu lui donnes ton style.</p><a class="dl" data-dl href="#">Télécharger pour Windows</a><p class="meta" data-meta role="status">Gratuit</p></div><img class="shot" src="ecran-1.webp" width="1280" height="800" alt="Un salon de Palabre avec une discussion en bulles et un sondage"></section>
+  <section class="p voc" id="app"><img class="shot" loading="lazy" src="ecran-4.webp" width="1280" height="800" alt="Un salon vocal où six personnes sont assises en cercle"><div><h2>Le vocal, assis en cercle</h2><p>Tout le monde se voit autour de la même table, et tu repères tout de suite qui parle.</p><ul><li>Caméra et partage d'écran jusqu'à 60 images par seconde</li><li>Le temps passé s'affiche pour chacun</li></ul></div></section>
+  <div class="row">
+    <section class="p half"><h2>Une porte pour accueillir</h2><p>Les nouveaux arrivent devant ta porte. Ils ne voient le reste qu'une fois entrés.</p><ul><li>Quatre styles de porte, avec code secret si tu veux</li><li>Règlement à accepter, galerie d'images et pages libres</li></ul><img class="shot" loading="lazy" src="ecran-5.webp" width="1280" height="800" alt="Une porte ouverte dans une clairière, à l'entrée d'un serveur Palabre"></section>
+    <section class="p half"><h2>Un décor par salon</h2><p>Fond, image, bannière, couleurs, police et ambiance animée.</p><ul><li>Neuf décors tout prêts, modifiables</li><li>L'aperçu change pendant que tu choisis</li></ul><img class="shot" loading="lazy" src="ecran-6.webp" width="1280" height="800" alt="L'atelier de salon, avec les décors et l'aperçu"></section>
+  </div>
+  <div class="row">
+    <section class="p half"><h2>Il te ressemble</h2><p>Choisis un thème ou dessine le tien, puis partage-le avec un simple code.</p><ul><li>12 thèmes, 6 polices et ton propre fond</li><li>Cadres, bannières et noms décorés, pour toi et ton serveur</li></ul><img class="shot" loading="lazy" src="ecran-2.webp" width="1280" height="800" alt="Palabre en thème Prune"></section>
+    <section class="p half"><h2>Pour s'organiser aussi</h2><p>Une soirée, un projet ou toute une communauté.</p><ul><li>Tableaux de tâches, sondages et événements</li><li>Rappels et messages programmés</li></ul><img class="shot" loading="lazy" src="ecran-3.webp" width="1280" height="800" alt="Un tableau de tâches partagé, en trois colonnes"></section>
+  </div>
+  <div class="row">
+    <section class="p half"><h2>Une boîte à sons</h2><p>Le créateur du serveur ajoute ses sons et coupe le bon passage.</p><ul><li>Joue-les en vocal, même sur tes autres serveurs</li><li>Chacun règle son propre volume</li></ul><img class="shot" loading="lazy" src="ecran-8.webp" width="1280" height="800" alt="La boîte à sons ouverte dans un salon vocal"></section>
+    <section class="p half"><h2>Un site dans un salon</h2><p>Une page de vote, un wiki, une boutique : tes membres naviguent dedans sans quitter l'appli.</p><ul><li>Jusqu'à huit sites, en onglets</li><li>Et à côté, tu vois qui joue à quel jeu</li></ul><img class="shot" loading="lazy" src="ecran-9.webp" width="1280" height="800" alt="Une page de vote affichée dans un salon de Palabre"></section>
+  </div>
+  <section class="p voc"><img class="shot" loading="lazy" src="ecran-10.webp" width="1280" height="800" alt="La page Protection du panel, avec un signalement à examiner"><div><h2>Les mineurs sont protégés</h2><p>Quand des mineurs peuvent lire un salon, les contenus sexuels y sont bloqués. Entre adultes, la parole reste libre.</p><ul><li>Rôle discret, et propriétaire prévenu à leur arrivée</li><li>Signalements avec description, examinés par le propriétaire</li><li>Rien n'est analysé sur ton PC ni dans tes messages privés</li></ul></div></section>
+  <section class="p voc"><img class="shot" loading="lazy" src="ecran-7.webp" width="1280" height="800" alt="La boutique de plugins et de bots de Palabre"><div><h2>Des bots, sans coder</h2><p>Ajoute un bot en un clic, ou fabrique le tien avec des règles simples : quand ceci arrive, fais cela.</p><ul><li>Modération, concours, tickets, quiz, rôles au clic</li><li>Un code suffit pour partager ton bot</li></ul></div></section>
+  <section class="p voc" id="club"><img class="shot" loading="lazy" src="ecran-11.webp" width="1280" height="800" alt="La page du Club, avec les bannières et écritures animées à essayer"><div><h2>Le Club, pour aller plus loin</h2><p>Palabre est gratuit. Le Club ajoute de quoi te faire remarquer.</p><ul><li>10 bannières, 6 cadres et 4 pseudos animés, 8 écritures</li><li>4 boosts pour mettre tes serveurs en avant</li><li data-club>Ouverture bientôt. Tout s'essaie déjà dans l'appli.</li></ul></div></section>
+  <section class="p amber" id="maj"><h2>Mettre à jour Palabre</h2><div class="maj">
+    <div><h3>Tu l'as installé avec l'installateur</h3><p>Dès qu'une version sort, un bouton « Mise à jour » apparaît en haut de l'appli. Clique dessus, Palabre redémarre à jour. Pour vérifier tout de suite, ouvre Réglages, puis Mises à jour.</p></div>
+    <div><h3>Tu as une ancienne version</h3><p>Quitte Palabre avec un clic droit sur son icône près de l'horloge, puis télécharge et lance l'installateur. Ton compte et tes serveurs sont gardés.</p><a class="dl" data-dl href="#">Télécharger la dernière version</a></div></div></section>
+  <div class="row">
+    <section class="p" id="nouveautes"><h2>Nouveautés</h2><div class="news" id="news"></div></section>
+    <section class="p"><h2>Bon à savoir</h2>
+      <details><summary>Windows affiche un avertissement, c'est normal ?</summary><p>Oui, pour l'instant : l'appli n'est pas encore signée. Vérifie que tu l'as bien téléchargée depuis cette page, puis clique sur « Informations complémentaires » et « Exécuter quand même ».</p></details>
+      <details><summary>Où sont mes messages ?</summary><p>Sur le PC de la personne qui a créé le serveur. Son appli doit être ouverte pour que les autres puissent s'y connecter.</p></details>
+      <details><summary>Comment rejoindre un ami ?</summary><p>Crée ton compte, clique sur « Ajouter un serveur », puis « Rejoindre », et colle l'invitation reçue. Par Internet, ton ami doit d'abord rendre son serveur accessible (Réglages, Hébergement).</p></details></section>
+  </div>
+</main>
+<footer><span>Palabre, pour Windows 10 et 11</span><a data-code href="#">Code source</a><a data-all href="#">Toutes les versions</a></footer>
+<script>
+// L'adresse du dépôt se déduit de celle du site : pseudo.github.io/depot
+const own = location.hostname.split('.')[0], repo = location.pathname.split('/')[1] || own + '.github.io', base = `https://github.com/${own}/${repo}`, $$ = (s) => document.querySelectorAll(s);
+const file = base + '/releases/latest/download/Palabre-Installation.exe';
+$$('[data-dl]').forEach((a) => { a.href = file; }); $$('[data-code]').forEach((a) => { a.href = base; }); $$('[data-all]').forEach((a) => { a.href = base + '/releases'; });
+const meta = document.querySelector('[data-meta]');
+fetch('club.json').then((r) => r.ok && r.json()).then((c) => { if (c && c.lien && c.cle) document.querySelector('[data-club]').textContent = `${c.prix} pour ${c.jours || 30} jours, sans renouvellement automatique. Dans l'appli : Réglages, puis Club.`; }).catch(() => {});
+fetch(`https://api.github.com/repos/${own}/${repo}/releases/latest`).then(async (r) => {
+  if (r.status === 404) { meta.textContent = 'La première version arrive bientôt.'; $$('[data-dl]').forEach((a) => { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }); return; }
+  if (!r.ok) return; const d = await r.json(), f = d.assets.find((x) => x.name === 'Palabre-Installation.exe');
+  meta.textContent = `Version ${d.tag_name.replace(/^v/, '')} du ${new Date(d.published_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}${f ? `, ${Math.round(f.size / 1048576)} Mo` : ''}. Gratuit.`;
+}).catch(() => {}).finally(() => { if (!/Windows/.test(navigator.userAgent)) meta.textContent += ' Palabre marche uniquement sur PC Windows.'; });
+fetch('nouveautes.json').then((r) => r.json()).then((l) => { for (const n of l.slice(0, 3)) { const a = document.createElement('article'), b = document.createElement('b'), d = document.createElement('div'), h = document.createElement('h3'), u = document.createElement('ul'); b.textContent = n.version; h.textContent = n.titre; for (const p of n.points) { const i = document.createElement('li'); i.textContent = p; u.append(i); } d.append(h, u); a.append(b, d); document.getElementById('news').append(a); } }).catch(() => { document.getElementById('nouveautes').hidden = true; });
+</script>
+</body>
+</html>

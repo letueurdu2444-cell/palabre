@@ -1,0 +1,82 @@
+{
+  "name": "palabre",
+  "productName": "Palabre",
+  "version": "0.11.0",
+  "description": "Messagerie, vocal et partage d'écran, avec ton propre serveur intégré",
+  "author": "Palabre",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "server": "node src/server/standalone.js",
+    "assets": "node build/assets.js",
+    "exe": "electron-builder --win portable --x64",
+    "installateur": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "app.palabre.desktop",
+    "files": [
+      "src/**/*",
+      "LICENCE.txt",
+      "LICENCES-TIERCES.txt"
+    ],
+    "electronLanguages": [
+      "fr",
+      "en-US"
+    ],
+    "afterPack": "build/afterPack.js",
+    "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        "nsis"
+      ]
+    },
+    "portable": {
+      "artifactName": "Palabre.exe",
+      "unpackDirName": "PalabreApp"
+    },
+    "publish": null,
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Palabre-Installation.exe",
+      "shortcutName": "Palabre",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "fr_FR"
+      ],
+      "language": "1036"
+    },
+    "appx": {
+      "applicationId": "Palabre",
+      "displayName": "Palabre",
+      "languages": [
+        "fr-FR"
+      ],
+      "backgroundColor": "#10201f",
+      "artifactName": "Palabre-Store.appx"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource-variable/lora": "^6.0.1",
+    "@fontsource-variable/nunito": "^6.0.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "lucide-static": "^1.96.0",
+    "playwright-core": "^1.66.1",
+    "png-to-ico": "^3.0.2",
+    "resedit": "^2.0.3"
+  },
+  "license": "SEE LICENSE IN LICENCE.txt",
+  "homepage": "https://letueurdu2444-cell.github.io/palabre/"
+}
