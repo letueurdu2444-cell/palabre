@@ -66,6 +66,7 @@ function makeWindow(partition) {
     if (items.length) Menu.buildFromTemplate(items).popup({ window: w });
   });
   w.once('ready-to-show', () => w.show());
+  w.on('focus', () => updates?.check(true));
   w.loadFile(PAGE);
   return w;
 }

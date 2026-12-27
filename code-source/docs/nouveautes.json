@@ -1,4 +1,5 @@
 [
+  {"version": "0.5.0", "titre": "Un style à part", "points": ["Nouvel écran : tes serveurs se déplient dans une seule colonne, et les panneaux flottent", "En vocal, tout le monde s'assoit en cercle", "Un bouton « Mise à jour » apparaît en haut dès qu'une version sort"]},
   {"version": "0.4.1", "titre": "Version publique", "points": ["La fenêtre de test est retirée", "Chaque personne crée son propre compte à la première ouverture"]},
   {"version": "0.4.0", "titre": "Mises à jour automatiques", "points": ["Palabre se met à jour tout seul", "Nouvel installateur, sans droits administrateur"]},
   {"version": "0.3.0", "titre": "Personnalisation", "points": ["12 thèmes et création de ton propre thème", "Bulles, polices, fond d'écran, profils décorés", "Niveaux, commandes, tableaux de tâches et rappels"]},

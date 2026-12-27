@@ -6,6 +6,8 @@ const EMO = {
   Cœurs: '🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 💖 💘 ❓ ❗ ⚠️ 🚫 💤 💬 ♻️ 🆗 🆕',
 };
 let compose = { files: [], reply: null, edit: null };
+/* Les présents : quelques visages en tête de salon, la liste complète au clic. */
+const faces = (s) => { const on = Object.keys(s.members).filter((u) => U(u).status !== 'offline'); return `<button class="faces ${S.members ? 'lit' : ''}" data-act="members" title="Voir les membres" aria-label="${plural(on.length, 'personne')} en ligne, voir les membres">${on.slice(0, 4).map((u) => av({ ...U(u), id: '', fx: {} }, 26)).join('')}<b>${on.length}</b></button>`; };
 const chat = {
   cid: null,
   open(c) {
@@ -21,7 +23,7 @@ const chat = {
   head() {
     const c = chanOf(this.cid), s = curSpace(), h = $('#mhead'); if (!c || !h) return;
     const dm = c.type === 'dm', g = c.dm?.group, u = dm && U(peerOf(c.dm)), th = c.type === 'thread' && chanOf(c.parent), call = dm && S.voice[c.id]?.length;
-    h.innerHTML = `${dm ? dmIcon(c.dm, 28, true) : th ? `<button class="crumb" data-act="chan" data-id="${th.id}">${ic(KIND[th.type])} ${esc(th.name)}</button>${ic('chevron-right', 15)}` : chIcon(c)}<h1>${esc(c.name)}</h1><span class="topic" title="${esc(c.topic)}">${esc(dm ? (g ? plural(c.dm.users.length, 'membre') : u.custom) : c.topic)}</span>${dm && V.chan !== c.id ? btn('joinVoice', 'phone', call ? "Rejoindre l'appel" : 'Appeler', `data-id="${c.id}"`) : ''}${g ? btn('groupName', 'pencil', 'Renommer le groupe') + btn('members', 'users', 'Afficher les membres', '', 'ib ' + (S.members ? 'lit' : '')) : ''}${s && c.type === 'text' ? btn('notifMenu', 'bell', 'Notifications du salon', `data-id="${c.id}"`) : ''}${btn('pins', 'pin', 'Messages épinglés')}${s ? btn('search', 'search', "Chercher dans le serveur") + btn('members', 'users', 'Afficher les membres', '', 'ib ' + (S.members ? 'lit' : '')) : ''}`;
+    h.innerHTML = `${dm ? dmIcon(c.dm, 28, true) : th ? `<button class="crumb" data-act="chan" data-id="${th.id}">${ic(KIND[th.type])} ${esc(th.name)}</button>${ic('chevron-right', 15)}` : chIcon(c)}<h1>${esc(c.name)}</h1><span class="topic" title="${esc(c.topic)}">${esc(dm ? (g ? plural(c.dm.users.length, 'membre') : u.custom) : c.topic)}</span>${dm && V.chan !== c.id ? btn('joinVoice', 'phone', call ? "Rejoindre l'appel" : 'Appeler', `data-id="${c.id}"`) : ''}${g ? btn('groupName', 'pencil', 'Renommer le groupe') + btn('members', 'users', 'Afficher les membres', '', 'ib ' + (S.members ? 'lit' : '')) : ''}${s && c.type === 'text' ? btn('notifMenu', 'bell', 'Notifications du salon', `data-id="${c.id}"`) : ''}${btn('pins', 'pin', 'Messages épinglés')}${s ? btn('search', 'search', "Chercher dans le serveur") + faces(s) : ''}`;
     const z = $('#dmcall'); if (!z) return;
     if (call) { if (!$('#stage')) z.innerHTML = `<div id="stage" data-chan="${c.id}"></div><div id="vbar"></div>`; draw.stage(); } else z.innerHTML = '';
   },
@@ -36,7 +38,7 @@ const chat = {
   },
   list(bottom) {
     const b = $('#msgs'), m = S.msgs[this.cid]; if (!b || !m) return; const c = chanOf(this.cid), top = b.scrollTop;
-    let h = m.done ? `<div class="begin"><h2>${esc(c.type === 'text' ? '#' + c.name : c.name)}</h2><p>${c.type === 'dm' ? 'Le début de votre conversation privée.' : 'Le tout début de ce salon.'}</p></div>` : '<p class="hint mid">Remonte pour charger la suite</p>';
+    let h = m.done ? `<div class="begin"><h2>${esc(c.name)}</h2><p>${c.type === 'dm' ? 'Le début de votre conversation privée.' : 'Le tout début de ce salon.'}</p></div>` : '<p class="hint mid">Remonte pour charger la suite</p>';
     m.list.forEach((x, i) => { h += this.html(x, m.list[i - 1]); }); b.innerHTML = h;
     if (bottom) { b.scrollTop = b.scrollHeight; $$('img', b).forEach((i) => { if (!i.complete) i.addEventListener('load', () => { if (this.stick) b.scrollTop = b.scrollHeight; }); }); this.stick = true; } else b.scrollTop = top;
   },
@@ -152,7 +154,7 @@ Object.assign(A, {
   poll() { modal(`<h2>Nouveau sondage</h2><form data-form="poll"><label>Question<input name="q" maxlength="200" required autofocus placeholder="On joue à quoi ce soir ?"></label><fieldset id="popts"><legend>Choix</legend><input name="o" maxlength="100" aria-label="Choix 1" required><input name="o" maxlength="100" aria-label="Choix 2" required></fieldset><button type="button" class="b" data-act="pollMore">${ic('plus', 15)} Ajouter un choix</button><label class="sw"><input type="checkbox" name="multi"><span>Autoriser plusieurs choix</span></label><div class="row end"><button type="button" class="b" data-act="close">Annuler</button><button class="b go">Publier le sondage</button></div></form>`, 'small'); },
   pollMore() { const z = $('#popts'), n = $$('input', z).length; if (n >= 10) return; const i = document.createElement('input'); i.name = 'o'; i.maxLength = 100; i.setAttribute('aria-label', 'Choix ' + (n + 1)); z.append(i); i.focus(); },
   async pins(el) { const l = await Net.go('msg.pins', { chan: chat.cid }); if (!l) return; const p = pop(`<h4>Messages épinglés</h4>${Array.isArray(l) && l.length ? l.map(mini).join('') : '<p class="hint">Rien d’épinglé ici pour le moment.</p>'}`, el, 'wide'); p.dataset.k = 'pins'; },
-  members() { S.members = !S.members; store.set('members', S.members); draw.members(); chat.head(); },
+  members() { S.members = !S.members; store.set('presents', S.members); draw.members(); chat.head(); },
   search() { modal(`<form data-form="search" class="srch" id="sf">${ic('search')}<input name="q" minlength="2" maxlength="100" placeholder="Chercher dans ${esc(curSpace().name)}" autofocus></form><div class="row filt"><label>De<select name="by" form="sf"><option value="">Tout le monde</option>${Object.keys(curSpace().members).map((u) => `<option value="${u}">${esc(nm(curSpace(), u))}</option>`).join('')}</select></label><label>Contient<select name="has" form="sf"><option value="">Peu importe</option><option value="file">Un fichier</option><option value="link">Un lien</option><option value="pin">Épinglé</option></select></label></div><div id="found"><p class="hint">Tape au moins deux lettres puis Entrée.</p></div>`, 'wide'); },
   async found(el) { closeModal(); closePop(); const { c, id } = el.dataset; if (S.at.chan !== c) goChan(c); for (let i = 0; i < 40 && !S.msgs[c]; i++) await new Promise((r) => setTimeout(r, 50)); A.jump({ dataset: { id } }); },
 });
@@ -174,7 +176,7 @@ Object.assign(A, {
   stickers(el) { const s = curSpace(); const p = pop(`<h4>Stickers de ${esc(s.name)}</h4><div class="sg">${s.emojis.filter((e) => e.kind === 'sticker').map((e) => `<button data-s="${e.id}" title="${e.name}"><img src="${esc(Net.file(e.id, s._h))}" alt="${e.name}"></button>`).join('')}</div>`, el, 'emo'); p.onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { closePop(); Net.go('msg.send', { chan: chat.cid, sticker: b.dataset.s }); } }; },
 });
 function forward(m) {
-  const src = ofChan(m.chan)._h, l = [...S.dms.filter((d) => d._h === src).map((d) => [d.id, dmName(d), 'Privé', 'at-sign']), ...S.spaces.filter((s) => s._h === src).flatMap((s) => s.channels.filter((c) => c.type === 'text' && canWrite(s, c)).map((c) => [c.id, c.name, s.name, 'hash']))];
+  const src = ofChan(m.chan)._h, l = [...S.dms.filter((d) => d._h === src).map((d) => [d.id, dmName(d), 'Privé', 'at-sign']), ...S.spaces.filter((s) => s._h === src).flatMap((s) => s.channels.filter((c) => c.type === 'text' && canWrite(s, c)).map((c) => [c.id, c.name, s.name, 'message-square']))];
   modal(`<h2>Transférer à…</h2>${l.map(([id, n, w, i]) => `<button class="mi" data-act="fwdTo" data-id="${id}">${ic(i)}<span>${esc(n)}</span><small>${esc(w)}</small></button>`).join('')}`, 'small');
   A.fwdTo = async (el) => { if (await Net.go('msg.send', { chan: el.dataset.id, fwd: { chan: m.chan, id: m.id } })) { closeModal(); toast('Message transféré.'); } };
 }

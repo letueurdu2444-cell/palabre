@@ -9,64 +9,56 @@
 <style>
 @font-face{font-family:Brico;src:url(bricolage.woff2);font-weight:200 800;font-display:swap}
 @font-face{font-family:Instru;src:url(instrument.woff2);font-weight:400 700;font-display:swap}
-:root{--bg:#162a28;--deep:#0b1716;--up:#1f3734;--line:#2f4c48;--ink:#e6efea;--soft:#a9c0b9;--am:#f0a63c;color-scheme:dark}
-*{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--ink);font:400 1.08rem/1.6 Instru,"Segoe UI",sans-serif}
-h1,h2,h3{font-family:Brico,Instru,sans-serif;line-height:1.08;text-wrap:balance;letter-spacing:-.015em}
-a{color:var(--am)}:focus-visible{outline:3px solid var(--am);outline-offset:3px;border-radius:6px}
-.w{max-width:1120px;margin:0 auto;padding-inline:24px}
-header .w{display:flex;align-items:center;gap:1.6rem;padding-block:20px}
+:root{--deep:#0b1716;--side:#10201f;--bg:#162a28;--up:#1f3734;--line:#2f4c48;--ink:#e6efea;--soft:#a9c0b9;--am:#f0a63c;--r:32px;color-scheme:dark}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{background:var(--deep);color:var(--ink);font:400 1.08rem/1.6 Instru,"Segoe UI",sans-serif;padding:12px}
+h1,h2,h3{font-family:Brico,Instru,sans-serif;line-height:1.06;text-wrap:balance;letter-spacing:-.015em}
+a{color:var(--am)}:focus-visible{outline:3px solid var(--am);outline-offset:3px;border-radius:8px}
+main{display:grid;gap:12px;max-width:1400px;margin:0 auto}
+header{position:sticky;top:12px;z-index:5;max-width:1400px;margin:0 auto 12px;display:flex;align-items:center;gap:1.6rem;background:var(--side);border-radius:28px;padding:.55rem .6rem .55rem 1.2rem}
 .logo{display:flex;gap:.6rem;align-items:center;font:700 1.25rem Brico;margin-right:auto;color:inherit;text-decoration:none}
-nav{display:flex;gap:1.6rem}nav a{color:var(--soft);text-decoration:none;font-weight:600}nav a:hover{color:var(--ink)}
-.top{padding-block:clamp(36px,7vw,84px) 0;text-align:center}
-.top h1{font-size:clamp(2.5rem,7vw,5rem);font-weight:750;max-width:14ch;margin:0 auto 1.1rem}
-.top p.lead{max-width:46ch;margin:0 auto 2rem;color:var(--soft);font-size:1.2rem}
-.dl{display:inline-flex;align-items:center;gap:.7rem;background:var(--am);color:#10201f;text-decoration:none;font:700 1.2rem Brico;padding:1rem 1.8rem;border-radius:14px}
+nav{display:flex;gap:1.5rem}nav a{color:var(--soft);text-decoration:none;font-weight:600}nav a:hover{color:var(--ink)}
+.dl{display:inline-flex;align-items:center;background:var(--am);color:#10201f;text-decoration:none;font:700 1.2rem Brico;padding:1rem 1.8rem;border-radius:2rem}.dl.s{font-size:1rem;padding:.55rem 1.2rem}
 .dl:hover{background:#ffba55}.dl[aria-disabled=true]{background:var(--up);color:var(--soft)}
-.meta{margin-top:.9rem;color:var(--soft);font-size:.98rem;min-height:1.6em}
-.shot{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line)}
-.stage{margin-top:clamp(36px,6vw,64px);background:linear-gradient(transparent 38%,var(--deep) 38%)}
-section{padding-block:clamp(56px,8vw,96px)}
-.dark{background:var(--deep)}
-h2{font-size:clamp(1.9rem,4vw,2.9rem);font-weight:700;margin-bottom:1rem}
-.pair{display:grid;grid-template-columns:5fr 7fr;gap:clamp(28px,5vw,64px);align-items:center}.pair+.pair{margin-top:clamp(56px,8vw,96px)}.pair.r{grid-template-columns:7fr 5fr}
-.pair p,.maj p{color:var(--soft);max-width:52ch}.pair ul{padding:0;margin-top:1.2rem;list-style:none}.pair li{padding:.55rem 0;border-top:1px solid var(--line)}
-.maj{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,64px)}.maj h3{font-size:1.35rem;margin-bottom:.5rem}
-.amber{background:var(--am);color:#10201f}.amber .maj p{color:#2f2a17}.amber .dl{background:#10201f;color:var(--am);margin-top:1.2rem}.amber .dl:hover{background:#1f3734}.amber .dl[aria-disabled=true]{opacity:.45}.amber :focus-visible{outline-color:#10201f}
-.news{display:grid;gap:0}.news article{display:grid;grid-template-columns:9rem 1fr;gap:1.5rem;padding:1.6rem 0;border-top:1px solid var(--line)}.news b{font:700 1.3rem Brico;color:var(--am)}.news h3{font-size:1.25rem;margin-bottom:.4rem}.news ul{padding-left:1.1rem;color:var(--soft)}
-details{border-top:1px solid var(--line);padding:1.1rem 0;max-width:760px}summary{cursor:pointer;font:650 1.15rem Brico}details p{color:var(--soft);margin-top:.6rem}
-footer{padding-block:32px;color:var(--soft);font-size:.95rem}footer .w{display:flex;flex-wrap:wrap;gap:.6rem 1.6rem}
-@media(max-width:760px){nav{display:none}.pair,.pair.r,.maj{grid-template-columns:1fr}.pair.r .shot{order:2}.news article{grid-template-columns:1fr;gap:.3rem}}
+.p{background:var(--bg);border-radius:var(--r);padding:clamp(26px,4.5vw,68px);overflow:hidden;min-width:0}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(28px,4vw,60px);align-items:center;min-height:min(680px,calc(100vh - 110px))}
+.top h1{font-size:clamp(2.6rem,5.2vw,4.6rem);font-weight:750;margin-bottom:1.1rem}.lead{color:var(--soft);font-size:1.2rem;max-width:36ch;margin-bottom:1.8rem}.meta{margin-top:.9rem;color:var(--soft);font-size:.98rem;min-height:1.6em}
+.shot{display:block;width:100%;height:auto;border-radius:18px}.top .shot{box-shadow:0 30px 80px #0008}
+h2{font-size:clamp(1.9rem,3.6vw,2.9rem);font-weight:700;margin-bottom:.8rem}
+.p p{color:var(--soft);max-width:52ch}.p ul{padding:0;margin-top:1.1rem;list-style:none}.p li{padding:.5rem 0;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.half{display:flex;flex-direction:column;padding-bottom:0}.half .shot{margin-top:auto;width:135%;max-width:none;border-radius:18px 0 0 0}.half ul{margin-bottom:2.2rem}
+.voc{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,5fr);gap:clamp(28px,4vw,60px);align-items:center;background:var(--side)}
+.amber{background:var(--am);color:#10201f}.amber p{color:#2f2a17}.amber .dl{background:#10201f;color:var(--am);margin-top:1.2rem}.amber .dl:hover{background:#1f3734}.amber .dl[aria-disabled=true]{opacity:.45}.amber :focus-visible{outline-color:#10201f}
+.maj{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,64px);margin-top:1.4rem}.maj h3{font-size:1.35rem;margin-bottom:.5rem}
+.news article{display:grid;grid-template-columns:5rem 1fr;gap:1.2rem;padding:1.2rem 0;border-top:1px solid var(--line)}.news b{font:700 1.2rem Brico;color:var(--am)}.news h3{font-size:1.2rem;margin-bottom:.3rem}.news ul{padding-left:1.1rem;color:var(--soft);list-style:disc;margin:0}.news li{border:0;padding:.1rem 0}
+details{border-top:1px solid var(--line);padding:1rem 0}summary{cursor:pointer;font:650 1.12rem Brico}details p{margin-top:.6rem}
+footer{max-width:1400px;margin:0 auto;padding:24px 20px 12px;color:var(--soft);font-size:.95rem;display:flex;flex-wrap:wrap;gap:.6rem 1.6rem}
+@media(max-width:860px){:root{--r:24px}nav{display:none}.top,.voc,.row,.maj{grid-template-columns:minmax(0,1fr)}.top{padding-right:clamp(26px,4.5vw,68px);min-height:0}.top .shot,.half .shot{width:100%}.half .shot{border-radius:14px 14px 0 0}.voc .shot{order:2}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<header><div class="w"><a class="logo" href="#"><img src="logo.svg" width="30" height="30" alt="">Palabre</a><nav aria-label="Pages"><a href="#app">L'appli</a><a href="#maj">Mettre à jour</a><a href="#nouveautes">Nouveautés</a></nav></div></header>
+<header><a class="logo" href="#"><img src="logo.svg" width="30" height="30" alt="">Palabre</a><nav aria-label="Pages"><a href="#app">L'appli</a><a href="#maj">Mettre à jour</a><a href="#nouveautes">Nouveautés</a></nav><a class="dl s" data-dl href="#">Télécharger</a></header>
 <main>
-  <div class="top"><div class="w">
-    <h1>Ton coin à toi pour parler et jouer.</h1>
-    <p class="lead">Messages, vocal, caméra et partage d'écran entre amis. Tu crées ton serveur, tu lui donnes ton style.</p>
-    <a class="dl" data-dl href="#">Télécharger pour Windows</a>
-    <p class="meta" data-meta role="status">Gratuit</p>
+  <section class="p top"><div><h1>Ton coin à toi pour parler et jouer.</h1><p class="lead">Messages, vocal, caméra et partage d'écran entre amis. Tu crées ton serveur, tu lui donnes ton style.</p><a class="dl" data-dl href="#">Télécharger pour Windows</a><p class="meta" data-meta role="status">Gratuit</p></div><img class="shot" src="ecran-1.webp" width="1280" height="800" alt="Un salon de Palabre avec une discussion en bulles et un sondage"></section>
+  <section class="p voc" id="app"><img class="shot" loading="lazy" src="ecran-4.webp" width="1280" height="800" alt="Un salon vocal où six personnes sont assises en cercle"><div><h2>Le vocal, assis en cercle</h2><p>Tout le monde se voit autour de la même table, et tu repères tout de suite qui parle.</p><ul><li>Caméra et partage d'écran jusqu'à 60 images par seconde</li><li>Boîte à sons et appuyer pour parler</li></ul></div></section>
+  <div class="row">
+    <section class="p half"><h2>Il te ressemble</h2><p>Choisis un thème ou dessine le tien, puis partage-le avec un simple code.</p><ul><li>12 thèmes, 6 polices et ton propre fond</li><li>Cadres et noms décorés sur ton profil</li></ul><img class="shot" loading="lazy" src="ecran-2.webp" width="1280" height="800" alt="Palabre en thème Prune"></section>
+    <section class="p half"><h2>Pour s'organiser aussi</h2><p>Une soirée, un projet ou toute une communauté.</p><ul><li>Tableaux de tâches, sondages et événements</li><li>Rappels et messages programmés</li></ul><img class="shot" loading="lazy" src="ecran-3.webp" width="1280" height="800" alt="Un tableau de tâches partagé, en trois colonnes"></section>
   </div>
-  <div class="stage"><div class="w"><img class="shot" src="ecran-1.webp" width="1280" height="800" alt="Un salon de Palabre avec une discussion et un sondage"></div></div></div>
-  <section class="dark" id="app"><div class="w">
-    <div class="pair"><div><h2>Il te ressemble</h2><p>Choisis un thème ou dessine le tien, puis partage-le avec un simple code.</p><ul><li>12 thèmes, 6 polices et ton propre fond</li><li>Messages classiques, en bulles ou sur une ligne</li><li>Cadres et noms décorés sur ton profil</li></ul></div><img class="shot" loading="lazy" src="ecran-2.webp" width="1280" height="800" alt="Palabre en thème Prune, avec des messages en bulles et une carte de profil"></div>
-    <div class="pair r"><img class="shot" loading="lazy" src="ecran-3.webp" width="1280" height="800" alt="Un tableau de tâches partagé, en trois colonnes"><div><h2>Plus qu'une messagerie</h2><p>De quoi organiser une soirée, un projet ou toute une communauté.</p><ul><li>Tableaux de tâches, sondages et événements</li><li>Rappels et messages programmés</li><li>Rôles, niveaux et commandes sur mesure</li></ul></div></div>
-  </div></section>
-  <section class="amber" id="maj"><div class="w"><h2>Mettre à jour Palabre</h2><div class="maj">
-    <div><h3>Tu l'as installé avec l'installateur</h3><p>Rien à faire : Palabre trouve les nouvelles versions tout seul et te propose de redémarrer. Pour vérifier tout de suite, ouvre Réglages, puis Mises à jour.</p></div>
-    <div><h3>Tu as une ancienne version</h3><p>Quitte Palabre avec un clic droit sur son icône près de l'horloge, puis télécharge et lance l'installateur. Ton compte et tes serveurs sont gardés.</p><a class="dl" data-dl href="#">Télécharger la dernière version</a></div>
-  </div></div></section>
-  <section id="nouveautes"><div class="w"><h2>Nouveautés</h2><div class="news" id="news"></div></div></section>
-  <section class="dark"><div class="w"><h2>Bon à savoir</h2>
-    <details><summary>Windows affiche un avertissement, c'est normal ?</summary><p>Oui, pour l'instant : l'appli n'est pas encore signée. Vérifie que tu l'as bien téléchargée depuis cette page, puis clique sur « Informations complémentaires » et « Exécuter quand même ».</p></details>
-    <details><summary>Où sont mes messages ?</summary><p>Sur le PC de la personne qui a créé le serveur. Son appli doit être ouverte pour que les autres puissent s'y connecter.</p></details>
-    <details><summary>Comment rejoindre un ami ?</summary><p>Crée ton compte, clique sur + à gauche, puis « Rejoindre », et colle l'invitation reçue. Par Internet, ton ami doit d'abord rendre son serveur accessible (Réglages, Hébergement).</p></details>
-  </div></section>
+  <section class="p amber" id="maj"><h2>Mettre à jour Palabre</h2><div class="maj">
+    <div><h3>Tu l'as installé avec l'installateur</h3><p>Dès qu'une version sort, un bouton « Mise à jour » apparaît en haut de l'appli. Clique dessus, Palabre redémarre à jour. Pour vérifier tout de suite, ouvre Réglages, puis Mises à jour.</p></div>
+    <div><h3>Tu as une ancienne version</h3><p>Quitte Palabre avec un clic droit sur son icône près de l'horloge, puis télécharge et lance l'installateur. Ton compte et tes serveurs sont gardés.</p><a class="dl" data-dl href="#">Télécharger la dernière version</a></div></div></section>
+  <div class="row">
+    <section class="p" id="nouveautes"><h2>Nouveautés</h2><div class="news" id="news"></div></section>
+    <section class="p"><h2>Bon à savoir</h2>
+      <details><summary>Windows affiche un avertissement, c'est normal ?</summary><p>Oui, pour l'instant : l'appli n'est pas encore signée. Vérifie que tu l'as bien téléchargée depuis cette page, puis clique sur « Informations complémentaires » et « Exécuter quand même ».</p></details>
+      <details><summary>Où sont mes messages ?</summary><p>Sur le PC de la personne qui a créé le serveur. Son appli doit être ouverte pour que les autres puissent s'y connecter.</p></details>
+      <details><summary>Comment rejoindre un ami ?</summary><p>Crée ton compte, clique sur « Ajouter un serveur », puis « Rejoindre », et colle l'invitation reçue. Par Internet, ton ami doit d'abord rendre son serveur accessible (Réglages, Hébergement).</p></details></section>
+  </div>
 </main>
-<footer><div class="w"><span>Palabre, pour Windows 10 et 11</span><a data-code href="#">Code source</a><a data-all href="#">Toutes les versions</a></div></footer>
+<footer><span>Palabre, pour Windows 10 et 11</span><a data-code href="#">Code source</a><a data-all href="#">Toutes les versions</a></footer>
 <script>
 // L'adresse du dépôt se déduit de celle du site : pseudo.github.io/depot
 const own = location.hostname.split('.')[0], repo = location.pathname.split('/')[1] || own + '.github.io', base = `https://github.com/${own}/${repo}`, $$ = (s) => document.querySelectorAll(s);
@@ -78,7 +70,7 @@ fetch(`https://api.github.com/repos/${own}/${repo}/releases/latest`).then(async 
   if (!r.ok) return; const d = await r.json(), f = d.assets.find((x) => x.name === 'Palabre-Installation.exe');
   meta.textContent = `Version ${d.tag_name.replace(/^v/, '')} du ${new Date(d.published_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}${f ? `, ${Math.round(f.size / 1048576)} Mo` : ''}. Gratuit.`;
 }).catch(() => {}).finally(() => { if (!/Windows/.test(navigator.userAgent)) meta.textContent += ' Palabre marche uniquement sur PC Windows.'; });
-fetch('nouveautes.json').then((r) => r.json()).then((l) => { for (const n of l) { const a = document.createElement('article'), b = document.createElement('b'), d = document.createElement('div'), h = document.createElement('h3'), u = document.createElement('ul'); b.textContent = n.version; h.textContent = n.titre; for (const p of n.points) { const i = document.createElement('li'); i.textContent = p; u.append(i); } d.append(h, u); a.append(b, d); document.getElementById('news').append(a); } }).catch(() => { document.getElementById('nouveautes').hidden = true; });
+fetch('nouveautes.json').then((r) => r.json()).then((l) => { for (const n of l.slice(0, 3)) { const a = document.createElement('article'), b = document.createElement('b'), d = document.createElement('div'), h = document.createElement('h3'), u = document.createElement('ul'); b.textContent = n.version; h.textContent = n.titre; for (const p of n.points) { const i = document.createElement('li'); i.textContent = p; u.append(i); } d.append(h, u); a.append(b, d); document.getElementById('news').append(a); } }).catch(() => { document.getElementById('nouveautes').hidden = true; });
 </script>
 </body>
 </html>

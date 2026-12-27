@@ -1,6 +1,6 @@
 'use strict';
 /* État de l'application et rendu des grandes zones. */
-const S = { acct: null, me: null, users: new Map(), friends: {}, spaces: [], dms: [], unread: {}, voice: {}, msgs: {}, typing: {}, at: { space: 'dm', chan: null }, last: {}, info: {}, members: store.get('members', true), folded: new Set(store.get('folded', [])), drafts: {}, notif: store.get('notif', {}), ftab: 'online' };
+const S = { acct: null, me: null, users: new Map(), friends: {}, spaces: [], dms: [], unread: {}, voice: {}, msgs: {}, typing: {}, at: { space: 'dm', chan: null }, last: {}, info: {}, members: store.get('presents', false), folded: new Set(store.get('folded', [])), drafts: {}, notif: store.get('notif', {}), ftab: 'online' };
 const A = {}; // actions des clics
 const F = {}; // envois de formulaires
 const PERM = {
@@ -10,7 +10,7 @@ const PERM = {
   invite: ['Inviter', "Créer des codes d'invitation"], everyone: ['Mentionner @tous', 'Prévenir tout le salon et tous les rôles'], send: ['Écrire', 'Envoyer des messages et créer des fils'], files: ['Joindre des fichiers', 'Images, vidéos, documents'], voice: ['Parler en vocal', 'Rejoindre les salons vocaux'],
 };
 const STATUS = { online: 'En ligne', idle: 'Absent', dnd: 'Ne pas déranger', invisible: 'Invisible', offline: 'Hors ligne' };
-const KIND = { text: 'hash', voice: 'volume-2', forum: 'messages-square', thread: 'message-circle', board: 'square-kanban' };
+const KIND = { text: 'message-square', voice: 'audio-lines', forum: 'messages-square', thread: 'corner-down-right', board: 'square-kanban' };
 const chIcon = (c, px = 18) => (c.emo ? `<span class="cemo">${esc(c.emo)}</span>` : `<span class="cic" ${c.tint ? `style="color:${c.tint}"` : ''}>${ic(c.type === 'text' && c.write.length ? 'megaphone' : KIND[c.type], px)}</span>`);
 
 const U = (id) => S.users.get(id) || { id, name: '?', display: 'Inconnu', color: '#777777', status: 'offline' };
@@ -44,24 +44,32 @@ const pending = () => Object.values(S.friends).filter((x) => x === 'in').length;
 const draw = {
   all() { look(); this.bar(); this.rail(); this.side(); this.main(); this.members(); },
   bar() {
-    const s = S.me && curSpace();
-    $('#bar').innerHTML = `<div class="brand"><img src="logo.svg" alt="">${s ? esc(s.name) : 'Palabre'}</div><div class="drag"></div>${S.me ? `<button class="find" data-act="palette">${ic('search', 15)}<span>Aller à…</span><kbd>Ctrl K</kbd></button>` : ''}`;
+    $('#bar').innerHTML = `<div class="brand"><img src="logo.svg" alt="">Palabre</div><div class="drag"></div>${S.me ? `<button class="find" data-act="palette">${ic('search', 15)}<span>Chercher un salon, une personne, une action</span><kbd>Ctrl K</kbd></button>` : ''}<div class="drag"></div>${majBtn()}<div id="me"></div>`; this.me();
   },
+  me() {
+    const el = $('#me'); if (!el) return; if (!S.me) { el.innerHTML = ''; return; } const off = V.mute || V.deaf || V.smute;
+    el.innerHTML = `<div class="mecard">${btn('mute', off ? 'mic-off' : 'mic', V.mute ? 'Réactiver le micro' : 'Couper le micro', '', 'ib ' + (off ? 'red' : ''))}${btn('deaf', V.deaf ? 'headphone-off' : 'headphones', V.deaf ? 'Réactiver le son' : 'Couper le son', '', 'ib ' + (V.deaf ? 'red' : ''))}${btn('settings', 'settings', 'Réglages')}<button class="who" data-act="statusMenu" title="${esc(S.me.display)} : changer de statut">${av({ ...S.me, status: S.me.chosen === 'invisible' ? 'offline' : S.me.chosen }, 30, true)}</button></div>`;
+  },
+  dock() {
+    const el = $('#dock'), vc = V.chan && chanOf(V.chan); if (!el) return; const here = S.at.chan === V.chan;
+    el.innerHTML = vc ? `<div class="dock ${here ? 'here' : ''}"><button class="dt" data-act="chan" data-id="${V.chan}">${ic('audio-lines', 17)}<b>${esc(vc.name)}</b>${spaceOf(V.chan) ? `<small>${esc(spaceOf(V.chan).name)}</small>` : ''}</button>${btn('cam', V.cam ? 'video' : 'video-off', V.cam ? 'Couper la caméra' : 'Activer la caméra', '', 'ib ' + (V.cam ? 'lit' : ''))}${btn('screen', V.screen ? 'monitor-x' : 'monitor-up', V.screen ? 'Arrêter le partage' : 'Partager un écran', '', 'ib ' + (V.screen ? 'lit' : ''))}${btn('hang', 'phone-off', 'Quitter le vocal', '', 'ib red')}</div>` : '';
+  },
+  /* Une seule colonne : chaque serveur est une ligne, celui qui est ouvert se déplie sur place. */
   rail() {
-    const el = $('#rail'); if (!el) return; const d = countOf(S.dms.map((x) => x.id)), top = el.scrollTop, on = new Set(S.spaces.map((s) => s.id));
-    const ghosts = store.get('ghosts', []).filter((g) => !on.has(g.id) && Net.hosts.some((h) => h.base === g.base && !h.ok));
-    el.innerHTML = `<button class="rs home ${S.at.space === 'dm' ? 'on' : ''}" data-act="space" data-id="dm" title="Messages privés et amis"><span class="sq" style="--s:48px"><img src="logo.svg" alt="Accueil"></span>${badge({ n: d.n + pending(), ment: 0 }, true)}</button><hr>${sorted().map((s) => { const c = countOf(s.channels.map((x) => x.id)), live = s.channels.some((x) => S.voice[x.id]?.length); return `<button class="rs ${S.at.space === s.id ? 'on' : ''} ${s._h.ok ? '' : 'off'} ${c.n ? 'new' : ''}" draggable="true" data-act="space" data-ctx="space" data-id="${s.id}" title="${esc(s.name)}${s._h.ok ? '' : ' (hors ligne)'}">${sq(s)}${live ? `<i class="live">${ic('volume-2', 11)}</i>` : ''}${c.ment ? badge(c) : ''}</button>`; }).join('')}${ghosts.map((g) => `<button class="rs off" data-act="ghost" title="${esc(g.name)} (hors ligne)"><span class="sq" style="--s:48px;background:${g.color};color:${inkOn(g.color)}">${esc(initials(g.name))}</span></button>`).join('')}<button class="rs add" data-act="addSpace" title="Ajouter un serveur"><span class="sq" style="--s:48px">${ic('plus', 24)}</span></button><button class="rs add" data-act="discover" title="Découvrir des serveurs"><span class="sq" style="--s:48px">${ic('compass', 23)}</span></button>`;
-    el.scrollTop = top;
+    const el = $('#rail'); if (!el) return; const d = countOf(S.dms.map((x) => x.id)), top = el.scrollTop, on = new Set(S.spaces.map((s) => s.id)), side = $('#side');
+    const ghosts = store.get('ghosts', []).filter((g) => !on.has(g.id) && Net.hosts.some((h) => h.base === g.base && !h.ok)), box = document.activeElement?.closest?.('#side');
+    side.remove();
+    el.innerHTML = `<div class="rw"><button class="rs home ${S.at.space === 'dm' ? 'on' : ''}" data-act="space" data-id="dm" title="Messages privés et amis"><span class="sq hm" style="--s:34px">${ic('message-circle', 19)}</span><span class="rn">Mes conversations</span>${badge({ n: d.n + pending(), ment: 0 }, true)}</button></div>${sorted().map((s) => { const c = countOf(s.channels.map((x) => x.id)), live = s.channels.reduce((n, x) => n + (S.voice[x.id]?.length || 0), 0), cur = S.at.space === s.id; return `<div class="rw ${cur ? 'open' : ''}"><button class="rs ${cur ? 'on' : ''} ${s._h.ok ? '' : 'off'} ${c.n ? 'new' : ''}" draggable="true" data-act="space" data-ctx="space" data-id="${s.id}" title="${esc(s.name)}${s._h.ok ? '' : ' (hors ligne)'}" aria-expanded="${cur}">${sq(s, 34)}<span class="rn">${esc(s.name)}</span>${live ? `<i class="live">${ic('audio-lines', 13)}${live}</i>` : ''}${badge(c)}</button>${cur ? btn('spaceMenu', 'ellipsis', 'Menu du serveur', '', 'ib xs rm') : ''}</div>`; }).join('')}${ghosts.map((g) => `<div class="rw"><button class="rs off" data-act="ghost" title="${esc(g.name)} (hors ligne)"><span class="sq" style="--s:34px;background:${g.color};color:${inkOn(g.color)}">${esc(initials(g.name))}</span><span class="rn">${esc(g.name)}</span></button></div>`).join('')}<div class="adds"><button class="add" data-act="addSpace" title="Ajouter un serveur">${ic('plus', 18)}<span>Ajouter un serveur</span></button><button class="add sm" data-act="discover" title="Découvrir des serveurs" aria-label="Découvrir des serveurs">${ic('compass', 18)}</button></div>`;
+    ($('.rs.on', el)?.parentNode || el.firstChild).after(side); el.scrollTop = top; if (box) $('#side button')?.focus({ preventScroll: true });
   },
   side() {
-    const s = curSpace(), row = (act, icon, t, x = '') => `<button class="ch ${x}" data-act="${act}">${ic(icon)}<span>${t}</span></button>`; let h = '';
+    const s = curSpace(), row = (act, icon, t, x = '') => `<button class="ch ${x}" data-act="${act}">${ic(icon)}<span>${t}</span></button>`, q = (act, icon, t, n = 0) => `<button class="qk" data-act="${act}">${ic(icon, 17)}<span>${t}</span>${n ? `<b class="pip"></b>` : ''}</button>`; let h = '';
     if (s) {
-      h += `<button class="shead ${s.banner ? 'ban' : ''}" data-act="spaceMenu" ${s.banner ? `style="background-image:linear-gradient(#0009,#0003),url('${esc(Net.file(s.banner, s._h))}')"` : ''}><strong>${esc(s.name)}</strong>${ic('chevron-down', 16)}</button><div class="scroll">`;
-      if (!s._h.ok) h += `<p class="note">${ic('wifi-off', 16)} Serveur hors ligne. Il reviendra quand son hôte rouvrira Palabre.</p>`;
+      if (s.banner) h += `<div class="bn" style="background-image:url('${esc(Net.file(s.banner, s._h))}')"></div>`;
+      if (!s._h.ok) h += `<p class="note">${ic('wifi-off', 16)} Hors ligne. Il reviendra quand son hôte rouvrira Palabre.</p>`;
       if (muted(s)) h += `<p class="note">Tu es muet ici jusqu'au ${when(s.members[S.me.id].until)}.</p>`;
-      if (canPanel(s)) h += row('panel', 'layout-dashboard', 'Panel'); if (can(s, 'invite')) h += row('invite', 'user-plus', 'Inviter du monde');
-      const ev = s.events.filter((e) => e.at > Date.now() - 72e5).length; if (ev || can(s, 'events')) h += row('events', 'calendar', ev ? plural(ev, 'événement') : 'Événements');
-      if (s.roles.some((r) => r.self)) h += row('selfRoles', 'sparkles', 'Choisir mes rôles'); if (s.levels.on) h += row('board2', 'trophy', 'Classement');
+      const ev = s.events.filter((e) => e.at > Date.now() - 72e5).length;
+      h += `<div class="qks">${canPanel(s) ? q('panel', 'layout-dashboard', 'Panel') : ''}${can(s, 'invite') ? q('invite', 'user-plus', 'Inviter') : ''}${ev || can(s, 'events') ? q('events', 'calendar', 'Agenda', ev) : ''}${s.roles.some((r) => r.self) ? q('selfRoles', 'sparkles', 'Rôles') : ''}${s.levels.on ? q('board2', 'trophy', 'Niveaux') : ''}</div>`;
       const cats = new Map(); s.channels.forEach((c) => { if (c.type === 'thread') return; if (!cats.has(c.cat)) cats.set(c.cat, []); cats.get(c.cat).push(c); });
       for (const [cat, list] of cats) {
         const key = s.id + '/' + cat, shut = S.folded.has(key);
@@ -74,17 +82,11 @@ const draw = {
           if (c.type === 'text') h += s.channels.filter((t) => t.parent === c.id && (S.at.chan === t.id || S.unread[t.id] || t.at > Date.now() - 2 * 864e5)).map((t) => `<div class="chw sub ${S.at.chan === t.id ? 'on' : ''}"><button class="ch ${S.unread[t.id] ? 'new' : ''}" data-act="chan" data-ctx="chan" data-id="${t.id}">${ic('message-circle', 14)}<span>${esc(t.name)}</span>${S.unread[t.id] ? badge(S.unread[t.id]) : ''}</button></div>`).join('');
         }
       }
-      h += '</div>';
     } else {
-      h += `<div class="shead flat"><strong>Messages privés</strong>${btn('newDm', 'plus', 'Nouveau message ou groupe')}</div><div class="scroll"><div class="chw ${S.at.chan ? '' : 'on'}"><button class="ch" data-act="friends">${ic('users')}<span>Amis</span>${pending() ? `<b class="badge">${pending()}</b>` : ''}</button></div>${row('favs', 'bookmark', 'Favoris')}${row('plans', 'alarm-clock', 'Programmés et rappels')}<hr>`;
-      h += [...S.dms].sort((a, b) => b.last - a.last).map((d) => { const u = U(peerOf(d)), un = S.unread[d.id]; return `<div class="chw ${S.at.chan === d.id ? 'on' : ''}"><button class="ch tall ${un ? 'new' : ''}" data-act="chan" data-ctx="dm" data-id="${d.id}">${dmIcon(d, 34, true)}<span>${esc(dmName(d))}<small>${d.group ? plural(d.users.length, 'membre') : esc(u.custom || STATUS[u.status])}</small></span>${S.voice[d.id]?.length ? ic('phone', 14) : ''}${un ? badge(un, true) : ''}</button></div>`; }).join('') || '<p class="hint">Pas encore de conversation.</p>';
-      h += '</div>';
+      h += `<div class="chw ${S.at.chan ? '' : 'on'}"><button class="ch" data-act="friends">${ic('users')}<span>Amis</span>${pending() ? `<b class="badge">${pending()}</b>` : ''}</button></div>${row('newDm', 'pencil', 'Nouveau message')}${row('favs', 'bookmark', 'Favoris')}${row('plans', 'alarm-clock', 'Programmés et rappels')}`;
+      h += [...S.dms].sort((a, b) => b.last - a.last).map((d) => { const u = U(peerOf(d)), un = S.unread[d.id]; return `<div class="chw ${S.at.chan === d.id ? 'on' : ''}"><button class="ch tall ${un ? 'new' : ''}" data-act="chan" data-ctx="dm" data-id="${d.id}">${dmIcon(d, 34, true)}<span>${esc(dmName(d))}<small>${d.group ? plural(d.users.length, 'membre') : esc(u.custom || STATUS[u.status])}</small></span>${S.voice[d.id]?.length ? ic('phone', 14) : ''}${un ? badge(un, true) : ''}</button></div>`; }).join('') || '<p class="hint">Tes conversations apparaîtront ici.</p>';
     }
-    const vc = V.chan && chanOf(V.chan);
-    if (vc) h += `<div class="dock"><button class="dt" data-act="chan" data-id="${V.chan}"><b>${ic('volume-2', 15)} En vocal</b><small>${esc(vc.name)}${spaceOf(V.chan) ? ' · ' + esc(spaceOf(V.chan).name) : ''}</small></button><div class="row">${btn('cam', V.cam ? 'video' : 'video-off', V.cam ? 'Couper la caméra' : 'Activer la caméra', '', 'ib ' + (V.cam ? 'lit' : ''))}${btn('screen', V.screen ? 'monitor-x' : 'monitor-up', V.screen ? 'Arrêter le partage' : 'Partager un écran', '', 'ib ' + (V.screen ? 'lit' : ''))}${btn('hang', 'phone-off', 'Quitter le vocal', '', 'ib red')}</div></div>`;
-    const off = V.mute || V.deaf || V.smute;
-    h += `<div class="mecard"><button class="who" data-act="statusMenu" title="Changer de statut">${av({ ...S.me, status: S.me.chosen === 'invisible' ? 'offline' : S.me.chosen }, 34, true)}<span>${esc(S.me.display)}<small>${esc([S.me.semo, S.me.custom].filter(Boolean).join(' ') || STATUS[S.me.chosen])}</small></span></button>${btn('mute', off ? 'mic-off' : 'mic', V.mute ? 'Réactiver le micro' : 'Couper le micro', '', 'ib ' + (off ? 'red' : ''))}${btn('deaf', V.deaf ? 'headphone-off' : 'headphones', V.deaf ? 'Réactiver le son' : 'Couper le son', '', 'ib ' + (V.deaf ? 'red' : ''))}${btn('settings', 'settings', 'Réglages')}</div>`;
-    const el = $('#side'), top = $('.scroll', el)?.scrollTop || 0; el.innerHTML = h; $('.scroll', el).scrollTop = top;
+    const el = $('#side'); if (el) el.innerHTML = h; this.me(); this.dock();
   },
   members() {
     const s = curSpace(), el = $('#mem'), c = chanOf(S.at.chan), g = c?.dm?.group, show = S.members && ((s && ['text', 'thread'].includes(c?.type)) || g);
@@ -96,7 +98,7 @@ const draw = {
     if (left.size) groups.push(['En ligne', [...left]]); const off = ids.filter((u) => U(u).status === 'offline'); if (off.length) groups.push(['Hors ligne', off]);
     el.innerHTML = groups.map(([n, l]) => `<h3>${esc(n)} <i>${l.length}</i></h3>` + l.sort((a, b) => nm(s, a).localeCompare(nm(s, b))).map((id) => person(s, id, s.owner === id)).join('')).join('');
   },
-  voice() { if (!S.me) return; this.side(); this.stage(); this.rail(); const c = chanOf(S.at.chan); if (c?.type === 'dm') chat.head(); },
+  voice() { if (!S.me) return; this.rail(); this.side(); this.stage(); const c = chanOf(S.at.chan); if (c?.type === 'dm') chat.head(); },
   /* Grille du vocal : les vidéos sont conservées d'un rendu à l'autre. */
   stage() {
     const g = $('#stage'); if (!g) return;
@@ -106,6 +108,8 @@ const draw = {
       if (p.screen) tiles.push({ k: p.uid + ':s', p, st: look(p.screen, 'screen'), scr: true });
       tiles.push({ k: p.uid, p, st: look(p.cam, 'cam') });
     }
+    // Sans vidéo, tout le monde s'assoit en cercle.
+    const ring = tiles.length > 0 && tiles.length <= 12 && !tiles.some((t) => t.st || t.scr); g.classList.toggle('ring', ring); g.style.setProperty('--n', tiles.length);
     g.classList.toggle('big', tiles.some((t) => t.scr && t.st)); g.dataset.n = Math.min(tiles.length, 9);
     const have = new Map([...g.children].map((e) => [e.dataset.k, e])), keep = new Set(tiles.map((t) => t.k));
     for (const [k, e] of have) if (!keep.has(k)) e.remove();
@@ -113,6 +117,7 @@ const draw = {
     tiles.forEach((t, i) => {
       let e = have.get(t.k); if (!e) { e = document.createElement('div'); e.dataset.k = t.k; e.innerHTML = '<div class="tb"></div><div class="tl"></div>'; }
       if (g.children[i] !== e) g.insertBefore(e, g.children[i] || null);
+      if (ring) { const a = (i / tiles.length) * 2 * Math.PI - Math.PI / 2, one = tiles.length === 1; e.style.left = (one ? 50 : 50 + 36 * Math.cos(a)) + '%'; e.style.top = (one ? 50 : 50 + 34 * Math.sin(a)) + '%'; } else e.style.left = e.style.top = '';
       const u = U(t.p.uid), name = nm(s, t.p.uid); e.className = 'tile' + (t.scr ? ' scr' : ''); if (s && !t.scr) { e.dataset.ctx = 'voice'; e.dataset.id = t.p.uid; }
       const b = e.firstChild; let v = $('video', b);
       if (t.st) { if (!v) { b.innerHTML = ''; v = document.createElement('video'); v.autoplay = v.playsInline = v.muted = true; v.dataset.act = 'full'; v.title = 'Cliquer pour agrandir'; b.append(v); } if (v.srcObject !== t.st) v.srcObject = t.st; v.classList.toggle('flip', !t.scr && t.p.uid === S.me.id); }
@@ -127,7 +132,7 @@ const draw = {
   main() {
     const c = chanOf(S.at.chan), m = $('#main'); chat.cid = null;
     if (!c) { if (S.at.space === 'dm') return this.friends(); m.innerHTML = '<div class="empty"><h2>Aucun salon ici</h2><p>Crée un premier salon depuis le menu du serveur.</p></div>'; return; }
-    if (c.type === 'voice') { m.innerHTML = `<div class="mhead">${ic('volume-2')}<h1>${esc(c.name)}</h1><span class="topic">${esc(c.topic)}</span></div><div id="stage" data-chan="${c.id}"></div><div id="vbar"></div>`; this.stage(); return; }
+    if (c.type === 'voice') { m.innerHTML = `<div class="mhead">${ic('audio-lines')}<h1>${esc(c.name)}</h1><span class="topic">${esc(c.topic)}</span></div><div id="stage" data-chan="${c.id}"></div><div id="vbar"></div>`; this.stage(); return; }
     if (c.type === 'board') return drawBoard(c);
     if (c.type === 'forum') return this.forum(c);
     chat.open(c);

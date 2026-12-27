@@ -9,9 +9,9 @@ async function auth(step, err = '') {
     : `<h1>Content de te revoir</h1><form data-form="login"><label>Pseudo<input name="name" required autofocus autocomplete="off" list="accs" value="${esc(S.info.accounts.length === 1 ? S.info.accounts[0] : '')}"><datalist id="accs">${S.info.accounts.map((a) => `<option value="${esc(a)}">`).join('')}</datalist></label><label>Mot de passe<input name="password" type="password" required></label>${keep}${e}<button class="b go">Se connecter</button></form><p class="alt">Pas encore de compte ? <button data-act="gate" data-id="new">En créer un</button><br>Compte sauvegardé depuis un autre PC ? <button data-act="importAcct">L'importer</button></p>`}</div></div>`; $('#root [autofocus]')?.focus();
 }
 const busy = async (f, fn) => { const b = $('button.go', f); b.disabled = true; const z = $('.err', f); if (z) z.textContent = ''; try { await fn(); } catch (e) { if (z) z.textContent = e.message; else toast(e.message, 'bad'); } finally { b.disabled = false; } };
-async function enter(acct) { await Net.start(acct); $('#root').innerHTML = '<div id="app"><nav id="rail" aria-label="Serveurs"></nav><aside id="side"></aside><main id="main"></main><aside id="mem"></aside></div>'; const at = store.get('at', {}); if (at.chan && chanOf(at.chan)) goChan(at.chan); else go(S.spaces.some((s) => s.id === at.space) ? at.space : 'dm'); }
+async function enter(acct) { await Net.start(acct); $('#root').innerHTML = '<div id="app"><nav id="rail" aria-label="Serveurs et salons"><div></div><div id="side"></div></nav><main id="main"></main><aside id="mem" aria-label="Membres"></aside><div id="dock"></div></div>'; const at = store.get('at', {}); if (at.chan && chanOf(at.chan)) goChan(at.chan); else go(S.spaces.some((s) => s.id === at.space) ? at.space : 'dm'); }
 Object.assign(F, {
-  signup: (d, f) => busy(f, async () => { if (d.password !== d.again) throw new Error('Les deux mots de passe sont différents.'); await enter(await desk.acct('create', { name: d.name, password: d.password, keep: !!d.keep })); toast(`Bienvenue ${S.me.display} ! Clique sur + à gauche pour ton premier serveur.`); }),
+  signup: (d, f) => busy(f, async () => { if (d.password !== d.again) throw new Error('Les deux mots de passe sont différents.'); await enter(await desk.acct('create', { name: d.name, password: d.password, keep: !!d.keep })); toast(`Bienvenue ${S.me.display} ! Ajoute ton premier serveur dans la colonne.`); }),
   login: (d, f) => busy(f, async () => enter(await desk.acct('login', { name: d.name, password: d.password, keep: !!d.keep }))),
 });
 
@@ -103,16 +103,25 @@ F.pass = async (d, f) => { try { await desk.acct('password', d); f.reset(); toas
 
 /* ---------- Mises à jour ---------- */
 function majText() {
-  const u = S.info.update || { can: false }; if (S.info.store) return '<p>Le Microsoft Store met Palabre à jour automatiquement.</p>'; if (!u.can) return '<p class="note">Cette version ne se met pas à jour toute seule. Utilise l’installateur « Palabre-Installation.exe » pour recevoir les mises à jour.</p>';
-  const T = { idle: 'Palabre cherche les mises à jour tout seul, au démarrage puis toutes les 3 heures.', check: 'Recherche en cours…', latest: 'Tu as la dernière version.', load: `Téléchargement de la version ${esc(u.version)} : ${u.pc} %`, ready: `La version ${esc(u.version)} est prête.`, error: esc(u.error) };
-  return `<p role="status">${T[u.step]}</p>${u.step === 'ready' ? '<button class="b go" data-act="majGo">Redémarrer et installer</button>' : `<button class="b" data-act="majCheck" ${['check', 'load'].includes(u.step) ? 'disabled' : ''}>Vérifier maintenant</button>`}`;
+  const u = S.info.update || { can: false }; if (S.info.store) return '<p>Le Microsoft Store met Palabre à jour automatiquement.</p>';
+  if (!u.can) return '<p class="note">Cette version ne se met pas à jour toute seule. Utilise l’installateur « Palabre-Installation.exe » pour recevoir les mises à jour.</p>';
+  if (!['load', 'ready'].includes(u.step)) return `<p role="status">${{ idle: 'Palabre cherche les mises à jour tout seul, toutes les 15 minutes.', check: 'Recherche en cours…', latest: 'Tu as la dernière version.', error: esc(u.error) }[u.step]}</p><button class="b" data-act="majCheck" ${u.step === 'check' ? 'disabled' : ''}>Vérifier maintenant</button>`;
+  const go = u.step === 'ready' || majWant;
+  return `<p><b>Version ${esc(u.version)}</b> disponible, tu as la ${esc(S.info.version)}.</p>${u.notes?.length ? `<ul class="mnotes">${u.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${u.step === 'load' ? `<div class="xp" role="progressbar" aria-valuenow="${u.pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${u.pc}%"></i></div><p class="soft" role="status">${majWant ? `Téléchargement : ${u.pc} %. Palabre redémarrera juste après.` : `Téléchargement : ${u.pc} %`}</p>` : '<p class="soft">Palabre va redémarrer. Ton compte, tes serveurs et tes réglages sont gardés.</p>'}<button class="b go" data-act="majGo" ${u.step === 'load' && go ? 'disabled' : ''}>Mettre à jour maintenant</button>`;
 }
-function majShow(u) { S.info.update = u; if ($('#majz')) $('#majz').innerHTML = majText(); const b = $('#maj'); b.hidden = u.step !== 'ready' || b.dataset.no === u.version; if (u.step === 'ready') b.innerHTML = `<span>La version ${esc(u.version)} de Palabre est prête.</span><button data-act="majGo">Redémarrer</button><button data-act="majLater">Plus tard</button>`; }
+let majWant = false, majSaid = '';
+const majBtn = () => { const u = S.info.update; return u?.can && ['load', 'ready'].includes(u.step) ? `<button class="majb" data-act="majOpen" title="La version ${esc(u.version)} est disponible">${ic('download', 16)}<span>Mise à jour${u.step === 'load' && majWant ? ` ${u.pc} %` : ''}</span></button>` : ''; };
+function majShow(u) {
+  const old = S.info.update; S.info.update = u; if ($('#majz')) $('#majz').innerHTML = majText();
+  if (old?.step !== u.step || majWant) draw.bar();
+  if (['load', 'ready'].includes(u.step) && majSaid !== u.version) { majSaid = u.version; notify('Mise à jour disponible', `La version ${u.version} de Palabre est sortie. Clique pour l'installer.`, () => A.majOpen()); }
+  if (u.step === 'error') majWant = false; if (u.step === 'ready' && majWant) { majWant = false; A.majGo(); }
+}
 desk.onUpdate(majShow);
 Object.assign(A, {
   majCheck: async () => { S.info = await desk.checkUpdate(); majShow(S.info.update); },
-  majLater: () => { const b = $('#maj'); b.dataset.no = S.info.update.version; b.hidden = true; toast('Elle s’installera quand tu quitteras Palabre.'); },
-  async majGo() { const n = Object.values(S.voice).flat().filter((p) => p.uid !== S.me?.id).length; if ((V.chan || n) && !(await ask('Redémarrer maintenant ?', 'Un vocal est en cours : il sera coupé quelques secondes, et tes serveurs aussi.', 'Redémarrer', false))) return; desk.installUpdate(); },
+  majOpen: () => { panel.close(); modal(`<h2>Mise à jour de Palabre</h2><div id="majz">${majText()}</div>`, 'small'); },
+  async majGo() { if (S.info.update.step === 'load') { majWant = true; return majShow(S.info.update); } const n = Object.values(S.voice).flat().filter((p) => p.uid !== S.me?.id).length; if ((V.chan || n) && !(await ask('Redémarrer maintenant ?', 'Un vocal est en cours : il sera coupé quelques secondes, et tes serveurs aussi.', 'Redémarrer', false))) return; desk.installUpdate(); },
 });
 
 /* ---------- Aller à… (Ctrl K) ---------- */
@@ -184,7 +193,7 @@ Object.assign(F, {
   async invite(d) {
     const s = actSpace(), r = await Net.go('invite.create', { space: s.id, hours: +d.hours, max: +d.max }); if (!r || !$('#inv')) return;
     S.info = await desk.info(); const pub = store.get('pubaddr', ''), host = !s._h.local ? s._h.base.replace(/^http:\/\//, '') : pub || (S.info.addresses[0] ? `${S.info.addresses[0].address}:${S.info.port}` : `127.0.0.1:${S.info.port}`), t = `${host}/${r.code}`;
-    $('#inv').innerHTML = `<div class="code"><b class="mono">${esc(t)}</b>${btn('copy', 'copy', 'Copier', `data-t="${esc(t)}"`)}</div><p class="soft">Ton ami ouvre Palabre, clique sur + à gauche, puis « Rejoindre », et colle cette ligne.${s._h.local && !pub ? ' Vous devez être sur le même réseau (voir Réglages → Hébergement pour Internet).' : ''}</p>`; if (P.on && P.tab === 'invites') panel.body();
+    $('#inv').innerHTML = `<div class="code"><b class="mono">${esc(t)}</b>${btn('copy', 'copy', 'Copier', `data-t="${esc(t)}"`)}</div><p class="soft">Ton ami ouvre Palabre, clique sur « Ajouter un serveur », puis « Rejoindre », et colle cette ligne.${s._h.local && !pub ? ' Vous devez être sur le même réseau (voir Réglages → Hébergement pour Internet).' : ''}</p>`; if (P.on && P.tab === 'invites') panel.body();
   },
 });
 
