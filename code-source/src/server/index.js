@@ -48,7 +48,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   const localKey = secret();
   // Complète les espaces créés avec une version précédente.
   const fix = (s) => {
-    for (const [k, v] of Object.entries({ icon: null, banner: null, emojis: [], events: [], public: false, mod: { words: [], links: false, ments: 0 }, welcome: { on: true, chan: '', text: '' }, levels: { on: true, say: true, gifts: [] }, cmds: [], bots: [], widgets: [], packs: {}, look: null, bot: 'Assistant', slogan: '', tags: [], links: [], frame: '', c2: '', bnr: '', games: [], bpos: 'center', sounds: [], sbx: true, safe: true, alerts: [], minRole: '' })) s[k] ??= v;
+    for (const [k, v] of Object.entries({ icon: null, banner: null, emojis: [], events: [], public: false, mod: { words: [], links: false, ments: 0 }, welcome: { on: true, chan: '', text: '' }, levels: { on: true, say: true, gifts: [] }, cmds: [], bots: [], widgets: [], packs: {}, look: null, bot: 'Assistant', slogan: '', tags: [], links: [], frame: '', c2: '', bnr: '', games: [], bpos: 'center', sounds: [], sbx: true, safe: true, alerts: [], minRole: '', boosts: {}, abn: '' })) s[k] ??= v;
     for (const c of s.channels) { c.write ??= []; c.slow ??= 0; c.limit ??= 0; }
     for (const x of s.roles) x.hoist ??= x.id !== 'all';
     return s;
@@ -111,11 +111,11 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     const u = own(db.users, uid);
     if (!u) return { id: uid, name: 'inconnu', display: 'Compte supprimé', color: '#777777', status: 'offline' };
     const st = u.status || 'online', live = !u.until || u.until > Date.now();
-    return { id: u.id, name: u.name, display: u.display, color: u.color, avatar: u.avatar || null, banner: u.banner || null, pron: u.pron || '', since: u.created, bio: u.bio || '', custom: live ? u.custom || '' : '', semo: live ? u.semo || '' : '', until: live ? u.until || 0 : 0, game: online(uid) && st !== 'invisible' ? playing.get(uid) || null : null, fx: u.fx || {}, links: u.links || [], status: online(uid) && st !== 'invisible' ? st : 'offline' };
+    return { id: u.id, name: u.name, display: u.display, color: u.color, avatar: u.avatar || null, banner: u.banner || null, pron: u.pron || '', since: u.created, bio: u.bio || '', custom: live ? u.custom || '' : '', semo: live ? u.semo || '' : '', until: live ? u.until || 0 : 0, game: online(uid) && st !== 'invisible' ? playing.get(uid) || null : null, fx: club.fx(uid, u.fx), club: !!club.card(uid), links: u.links || [], status: online(uid) && st !== 'invisible' ? st : 'offline' };
   };
   const vSpace = (s, uid) => ({
     id: s.id, name: s.name, color: s.color, icon: s.icon, banner: s.banner, slogan: s.slogan, tags: s.tags, links: s.links, frame: s.frame, c2: s.c2, bpos: s.bpos, bnr: s.bnr, games: s.games, sounds: s.sounds, sbx: s.sbx, emojis: s.emojis, events: s.events, public: s.public, welcome: s.welcome, levels: s.levels, cmds: [...s.cmds, ...bots.cmds(s)], bots: can(s, uid, 'admin') ? s.bots : [], widgets: s.widgets, packs: s.packs, look: s.look, bot: s.bot, mod: can(s, uid, 'space') ? s.mod : null, desc: s.desc || '', owner: s.owner, created: s.created,
-    ...garde.view(s, uid), channels: s.channels.filter((c) => seesChan(s, c, uid)).map((c) => salon.view(s, c, uid)),
+    ...garde.view(s, uid), ...club.view(s, uid), channels: s.channels.filter((c) => seesChan(s, c, uid)).map((c) => salon.view(s, c, uid)),
   });
   const vMsg = (m) => {
     const o = { ...m };
@@ -162,13 +162,14 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     for (const d of Object.values(db.dms)) if (d.users.includes(uid)) scan(d.id);
     return out;
   };
+  const mine = (uid) => { const c = club.card(uid); return { clubE: c?.e || 0, clubB: c?.b || 0 }; };
   const ready = (uid) => {
     const spaces = Object.values(db.spaces).filter((s) => isMember(s, uid)).map((s) => vSpace(s, uid));
     const dms = Object.values(db.dms).filter((d) => d.users.includes(uid)).map(more.vDm);
     const v = {};
     for (const cid of voice.keys()) { const f = findChan(cid); if (f && audience(f).includes(uid)) v[cid] = vVoice(cid); }
     const fr = more.vFriends(uid);
-    return { server: db.server, now: Date.now(), since: Object.fromEntries(started), me: { ...vUser(uid), chosen: db.users[uid].status || 'online', priv: db.users[uid].priv || {} }, friends: fr.map, users: [...new Map([...[...contacts(uid)].map(vUser), ...fr.users].map((u) => [u.id, u])).values()], spaces, dms, unread: unread(uid), voice: v };
+    return { server: db.server, now: Date.now(), since: Object.fromEntries(started), me: { ...vUser(uid), ...mine(uid), chosen: db.users[uid].status || 'online', priv: db.users[uid].priv || {} }, friends: fr.map, users: [...new Map([...[...contacts(uid)].map(vUser), ...fr.users].map((u) => [u.id, u])).values()], spaces, dms, unread: unread(uid), voice: v };
   };
 
   /* ---------- Vocal ---------- */
@@ -342,12 +343,12 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       if (d.custom !== undefined) { u.custom = str(d.custom, 60, 'Statut'); u.until = 0; }
       if (d.semo !== undefined) u.semo = emo(d.semo);
       if (d.until !== undefined) u.until = Math.max(0, Number(d.until) || 0);
-      if (d.fx && typeof d.fx === 'object') u.fx = { frame: FRAMES.includes(d.fx.frame) ? d.fx.frame : '', name: NAMES.includes(d.fx.name) ? d.fx.name : '', c2: color(d.fx.c2) };
+      if (d.fx && typeof d.fx === 'object') u.fx = { frame: FRAMES.includes(d.fx.frame) ? d.fx.frame : club.pick(uid, 'frame', d.fx.frame), name: NAMES.includes(d.fx.name) ? d.fx.name : club.pick(uid, 'name', d.fx.name), c2: color(d.fx.c2), font: club.pick(uid, 'font', d.fx.font), ban: club.pick(uid, 'ban', d.fx.ban) };
       if (Array.isArray(d.links)) u.links = d.links.map((l) => str(l, 120, 'Lien')).filter(Boolean).slice(0, 4).map((l) => (/^https?:\/\/[^\s"'<>]+$/i.test(l) ? l : fail('Un lien doit commencer par https://')));
       if (d.color !== undefined) u.color = color(d.color);
       if (d.status !== undefined && ['online', 'idle', 'dnd', 'invisible'].includes(d.status)) u.status = d.status;
       if (d.avatar !== undefined) u.avatar = d.avatar ? (ownFile(d.avatar, uid).type.startsWith('image/') ? d.avatar : fail('Choisis une image.')) : null;
-      pushUser(uid); toUser(uid, 'me', { ...vUser(uid), chosen: u.status, priv: u.priv || {} });
+      pushUser(uid); toUser(uid, 'me', { ...vUser(uid), ...mine(uid), chosen: u.status, priv: u.priv || {} });
     },
 
     'me.game'(d, uid, c) {
@@ -651,15 +652,16 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   const emo = (v) => { v = str(v || '', 16, 'Emoji'); return !v || /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D]*$/u.test(v) ? v : fail('Choisis un emoji.'); };
   const slow = new Map();
   const num = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
-  const more = require('./extra')({ db, fail, str, id, own, vUser, toUser, toConn, toChan, space, can, need, outrank, isMember, audit, label, pushSpace, pushVoice, access, getMsg, post, contacts, ownFile, voice, findChan, seesChan, canWrite, conns, save, vMsg, dropFiles, unread, limited, moderate, removeChan, dirty: (t) => garde.dirty(t), minor: (u) => garde.minor(u) });
+  const more = require('./extra')({ db, fail, str, id, own, vUser, toUser, toConn, toChan, space, can, need, outrank, isMember, audit, label, pushSpace, pushVoice, access, getMsg, post, contacts, ownFile, voice, findChan, seesChan, canWrite, conns, save, vMsg, dropFiles, unread, limited, moderate, removeChan, boost: (s) => club.count(s), dirty: (t) => garde.dirty(t), minor: (u) => garde.minor(u) });
   const plus = require('./plus')({ db, fail, str, id, own, toUser, space, need, isMember, audit, pushSpace, access, getMsg, post, canWrite, save, vMsg, rank, moderate, online, findChan, color, seesChan, send: (d, uid) => ops['msg.send'](d, uid, {}) });
   const salon = require('./salon')({ fail, str, own, ownFile, need, can, rank, id, audit, pushSpace, access, limited, SAFE: plus.SAFE });
   const garde = require('./garde')({ db, Err, fail, own, id, str, space, isMember, can, conns, toUser, pushSpace, audit, label, dropMember, vUser, findChan, getMsg, voiceCheck, seesChan, post, limited, save, gap });
+  const club = require('./club')({ db, own, fail, space, isMember, pushUser, pushSpace, toUser, audit });
   const live = (uid) => { for (const [cid, m] of voice) if (m.has(uid)) return { cid, m, p: m.get(uid) }; return null; };
   const sons = require('./sons')({ fail, str, space, isMember, ownFile, audit, pushSpace, limited, live, quiet, access, toUser });
   const bots = require('./bots')({ db, fail, str, id, own, space, need, can, rank, audit, pushSpace, access, post, limited, save, SAFE: plus.SAFE, isMember, toUser, toConn, conns, voice, removeChan, dropMember, toChan, vMsg, dropFiles, color, ownFile, seesChan, xpLevel: plus.xpLevel, fix, mentionsIn, voiceCheck, salon, emo });
   plus.onLevel = (s, uid, lvl, f) => bots.fire(s, 'level', { uid, lvl, f }); salon.onPass = (s, uid, f) => bots.fire(s, 'pass', { uid, f });
-  Object.assign(ops, garde.ops, sons.ops, more.ops, plus.ops, salon.ops, bots.ops);
+  Object.assign(ops, club.ops, garde.ops, sons.ops, more.ops, plus.ops, salon.ops, bots.ops);
 
   /* ---------- HTTP : fichiers ---------- */
   const INLINE = /^(image\/(png|jpeg|gif|webp|avif)|audio\/[\w.+-]+|video\/(mp4|webm|ogg|quicktime))$/;
@@ -761,14 +763,14 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
 
   return {
     port: real, localKey, id: db.server, uidOf,
-    publicSpaces: () => Object.values(db.spaces).filter((s) => s.public).map((s) => ({ adult: !s.safe, id: s.id, name: s.name, desc: s.desc.slice(0, 120), color: s.color, n: Object.keys(s.members).length })).slice(0, 8),
+    publicSpaces: () => Object.values(db.spaces).filter((s) => s.public).map((s) => ({ adult: !s.safe, boost: club.count(s), id: s.id, name: s.name, desc: s.desc.slice(0, 120), color: s.color, n: Object.keys(s.members).length })).sort((a, b) => b.boost - a.boost).slice(0, 8),
     /* Rattache un compte de la version 0.1 (pseudo + mot de passe) à la nouvelle identité. */
     async claim(name, password, uid) {
       const u = Object.values(db.users).find((y) => y.hash && y.name === String(name).toLowerCase()); if (!u || db.users[uid] || (await scrypt(password, u.salt)) !== u.hash) return false;
       const fresh = JSON.parse(JSON.stringify(db).replaceAll(`"${u.id}"`, `"${uid}"`)); for (const k of Object.keys(db)) db[k] = fresh[k];
       delete db.users[uid].hash; delete db.users[uid].salt; saveNow(); return true;
     },
-    flush: saveNow, setList: garde.setList,
+    flush: saveNow, setList: garde.setList, setClub: club.setCfg,
     close() { clearInterval(beat); garde.stop(); more.stop(); plus.stop(); bots.stop(); saveNow(); for (const ws of wss.clients) ws.terminate(); return new Promise((ok) => server.close(ok)); },
   };
 }

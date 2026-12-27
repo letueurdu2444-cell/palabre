@@ -17,7 +17,7 @@ module.exports = (dir) => {
   const unseal = async (b, pw) => { const g = (k) => Buffer.from(b[k], 'base64'), d = crypto.createDecipheriv('aes-256-gcm', await kdf(pw, g('salt')), g('iv')); d.setAuthTag(g('tag')); return Buffer.concat([d.update(g('data')), d.final()]); };
   const years = (b) => { const d = new Date(b + 'T00:00:00'), n = new Date(); let y = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) y--; return y; };
   const checkBirth = (b, parent) => { if (!/^\d{4}-\d\d-\d\d$/.test(b || '') || Number.isNaN(+new Date(b)) || years(b) < 3 || years(b) > 120) throw new Error('Indique ta vraie date de naissance.'); if (years(b) < 15 && !parent) throw new Error("Avant 15 ans, il faut l'accord d'un de tes parents."); return b; };
-  const view = (a) => ({ known: !!a.birth, minor: a.birth ? years(a.birth) < 18 : true, name: a.name, pub: a.pub, hosts: a.hosts || [] });
+  const view = (a) => ({ club: a.club || '', known: !!a.birth, minor: a.birth ? years(a.birth) < 18 : true, name: a.name, pub: a.pub, hosts: a.hosts || [] });
   const checkPw = (p) => { if (typeof p !== 'string' || p.length < 8 || p.length > 200) throw new Error('Mot de passe : 8 caractères minimum.'); };
   const remPath = (slot) => path.join(dir, `session-${slot}.bin`);
   const remember = (slot, f, der) => { if (safeStorage.isEncryptionAvailable()) fs.writeFileSync(remPath(slot), safeStorage.encryptString(JSON.stringify({ f, k: der.toString('base64') }))); };
@@ -38,6 +38,7 @@ module.exports = (dir) => {
       use(wc, x.f, der); if (keep) remember(slot, x.f, der); return view(x.a);
     },
     resume(wc, slot) { try { const { f, k } = JSON.parse(safeStorage.decryptString(fs.readFileSync(remPath(slot)))); const a = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); use(wc, f, Buffer.from(k, 'base64')); return view(a); } catch { return null; } },
+    club(wc, { code }) { const { f, a } = mine(wc); a.club = String(code || '').slice(0, 600); write(f, a); return view(a); },
     /* L'âge se donne une seule fois. */
     birth(wc, { birth, parent }) { const { f, a } = mine(wc); if (a.birth) throw new Error('Ton âge est déjà enregistré.'); a.birth = checkBirth(birth, parent); write(f, a); return view(a); },
     logout(wc, slot) { open.delete(wc); fs.rmSync(remPath(slot), { force: true }); },
@@ -45,6 +46,6 @@ module.exports = (dir) => {
     hosts(wc, list) { const { f, a } = mine(wc); a.hosts = list.slice(0, 100).map((h) => ({ base: String(h.base), id: String(h.id) })); write(f, a); },
     async password(wc, slot, { old, next }) { const { f, a } = mine(wc); let der; try { der = await unseal(a.key, String(old)); } catch { throw new Error('Mot de passe actuel incorrect.'); } checkPw(next); a.key = await seal(der, next); write(f, a); },
     file(wc) { const { f, a } = mine(wc); return { path: path.join(dir, f), name: a.name }; },
-    import(p) { const a = JSON.parse(fs.readFileSync(p, 'utf8')); if (a.v !== 1 || !/^[A-Za-z0-9_.-]{2,24}$/.test(a.name) || !a.pub || !a.key?.data) throw 0; const f = crypto.createHash('sha256').update(Buffer.from(a.pub, 'base64')).digest('hex').slice(0, 24) + '.palabre'; const same = find(a.name); if (same && same.f !== f) throw new Error('Un autre compte porte déjà ce pseudo sur ce PC.'); write(f, { v: 1, name: a.name, pub: a.pub, key: a.key, ...(/^\d{4}-\d\d-\d\d$/.test(a.birth || '') ? { birth: a.birth } : {}), hosts: Array.isArray(a.hosts) ? a.hosts : [] }); return a.name; },
+    import(p) { const a = JSON.parse(fs.readFileSync(p, 'utf8')); if (a.v !== 1 || !/^[A-Za-z0-9_.-]{2,24}$/.test(a.name) || !a.pub || !a.key?.data) throw 0; const f = crypto.createHash('sha256').update(Buffer.from(a.pub, 'base64')).digest('hex').slice(0, 24) + '.palabre'; const same = find(a.name); if (same && same.f !== f) throw new Error('Un autre compte porte déjà ce pseudo sur ce PC.'); write(f, { v: 1, name: a.name, pub: a.pub, key: a.key, ...(/^\d{4}-\d\d-\d\d$/.test(a.birth || '') ? { birth: a.birth } : {}), ...(typeof a.club === 'string' ? { club: a.club.slice(0, 600) } : {}), hosts: Array.isArray(a.hosts) ? a.hosts : [] }); return a.name; },
   };
 };

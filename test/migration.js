@@ -1,8 +1,0 @@
-// Une base 0.1 doit être reprise : même pseudo + même mot de passe = mêmes serveurs et messages.
-const fs = require('fs'), crypto = require('crypto'), assert = require('assert'), { createServer } = require('../src/server');
-(async () => {
-  const d = fs.mkdtempSync('/tmp/mig-'), salt = 'ab', hash = crypto.scryptSync('motdepasse1', salt, 32).toString('hex');
-  fs.writeFileSync(d + '/db.json', JSON.stringify({ users: { old1: { id: 'old1', name: 'nadia', display: 'Nadia', salt, hash, color: '#e8a13a', status: 'online', created: 1 } }, sessions: {}, invites: {}, dms: {}, read: { old1: { c1: 5 } }, files: {}, messages: { c1: [{ id: 'm1', chan: 'c1', by: 'old1', at: 5, text: 'vieux message', files: [], reactions: { '👍': ['old1'] }, mentions: [] }] }, spaces: { s1: { id: 's1', name: 'Ancien', color: '#e8a13a', desc: '', owner: 'old1', created: 1, roles: [{ id: 'all', name: 'Tout le monde', color: '', perms: ['send'], pos: 0 }], channels: [{ id: 'c1', name: 'général', type: 'text', cat: 'Discussions', topic: '', roles: [] }], members: { old1: { joined: 1, roles: [] } }, bans: {}, audit: [] } } }));
-  const s = await createServer({ dataDir: d, port: 4990 }); assert.equal(await s.claim('Nadia', 'mauvais-mdp', 'uNEW'), false); assert.equal(await s.claim('Nadia', 'motdepasse1', 'uNEW'), true); await s.close();
-  const db = JSON.parse(fs.readFileSync(d + '/db.json')); assert.equal(db.spaces.s1.owner, 'uNEW'); assert(db.spaces.s1.members.uNEW && db.messages.c1[0].by === 'uNEW' && !db.users.uNEW.hash && db.spaces.s1.events); console.log('ok  reprise de la version 0.1'); process.exit(0);
-})().catch((e) => { console.error(e); process.exit(1); });

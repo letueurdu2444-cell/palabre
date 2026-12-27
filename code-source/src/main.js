@@ -9,6 +9,7 @@ let accounts = null;
 let updates = null, updater = null;
 const games = require('./games'), images = require('./guard/images');
 const TEST = !app.isPackaged && !!process.env.PALABRE_DATA, SITE = require('../package.json').homepage;
+const club = require('./club'); let clubCfg = club.clean({}), readClub = () => {}, syncNow = async () => {}, clubAt = 0, makers = null;
 let stopGames = null, gameNow = '', gamePref = { on: false, extra: [], hide: [] }, openApps = [];
 
 if (process.env.PALABRE_DATA) app.setPath('userData', process.env.PALABRE_DATA);
@@ -36,7 +37,8 @@ function addresses() {
   return out.sort((a, b) => score(a) - score(b));
 }
 const slotOf = (w) => (w === second ? 'test' : 'principal');
-const info = () => ({ dev: !app.isPackaged, store: !!process.windowsStore, update: updates ? updates.state() : { can: false }, localKey: hosted?.localKey || null, accounts: accounts.list(), version: app.getVersion(), platform: process.platform, hosting: !!hosted, port: hosted?.port || null, addresses: addresses(), tray: prefs.tray, login: app.getLoginItemSettings().openAtLogin });
+const REPO = (([, u, r]) => `https://github.com/${u}/${r}`)(/^https:\/\/([^.]+)\.github\.io\/([^/]+)/.exec(SITE));
+const info = () => ({ repo: REPO, dev: !app.isPackaged, store: !!process.windowsStore, update: updates ? updates.state() : { can: false }, localKey: hosted?.localKey || null, accounts: accounts.list(), version: app.getVersion(), platform: process.platform, hosting: !!hosted, port: hosted?.port || null, addresses: addresses(), tray: prefs.tray, login: app.getLoginItemSettings().openAtLogin });
 
 function startHost() {
   if (hosted) return Promise.resolve(hosted);
@@ -112,7 +114,8 @@ else {
     // Liste commune tenue par l'auteur de Palabre sur le site : comptes bannis de toute l'appli, ou débloqués après une erreur.
     const file = path.join(app.getPath('userData'), 'protection.json'), ids = (l) => (Array.isArray(l) ? l : []).filter((u) => /^u[a-f0-9]{26}$/.test(u)).slice(0, 20000), put = (l) => hosted?.setList({ bannis: ids(l?.bannis), debloques: ids(l?.debloques) });
     try { put(JSON.parse(fs.readFileSync(file, 'utf8'))); } catch { /* pas encore de liste */ }
-    const sync = async () => { try { const r = await net.fetch(SITE + 'protection.json', { cache: 'no-cache' }); if (!r.ok) return; const l = await r.json(); put(l); fs.writeFileSync(file, JSON.stringify(l)); } catch { /* hors ligne : on garde la dernière liste */ } }; if (!TEST) { sync(); setInterval(sync, 3 * 3600e3); }
+    const cf = path.join(app.getPath('userData'), 'club.json'); readClub = () => { try { clubCfg = club.clean(JSON.parse(fs.readFileSync(cf, 'utf8'))); hosted?.setClub(clubCfg); } catch { /* pas encore de Club */ } }; readClub();
+    const sync = async () => { try { const r = await net.fetch(SITE + 'protection.json', { cache: 'no-cache' }); if (!r.ok) return; const l = await r.json(); put(l); fs.writeFileSync(file, JSON.stringify(l)); } catch { /* hors ligne : on garde la dernière liste */ } try { const r = await net.fetch(SITE + 'club.json', { cache: 'no-cache' }); if (r.ok) { fs.writeFileSync(cf, JSON.stringify(club.clean(await r.json()))); readClub(); } } catch { /* idem */ } }; syncNow = TEST ? async () => {} : sync; if (!TEST) { sync(); setInterval(sync, 3 * 3600e3); }
     // Présent seulement dans la version installée, fabriquée par GitHub.
     if (app.isPackaged && process.platform === 'win32' && !process.windowsStore && !process.env.PORTABLE_EXECUTABLE_FILE && fs.existsSync(path.join(process.resourcesPath, 'app-update.yml'))) {
       updater = require('electron-updater').autoUpdater;
@@ -136,19 +139,37 @@ acct('login', (d, w, wc) => accounts.login(wc.id, slotOf(w), d));
 acct('resume', (_d, w, wc) => accounts.resume(wc.id, slotOf(w)));
 acct('logout', (_d, w, wc) => accounts.logout(wc.id, slotOf(w)));
 acct('birth', (d, _w, wc) => accounts.birth(wc.id, d));
+acct('club', (d, _w, wc) => accounts.club(wc.id, d));
 acct('sign', (d, _w, wc) => accounts.sign(wc.id, d));
 acct('hosts', (d, _w, wc) => accounts.hosts(wc.id, d));
 acct('password', (d, w, wc) => accounts.password(wc.id, slotOf(w), d));
 acct('export', async (_d, w, wc) => { const f = accounts.file(wc.id); const r = await dialog.showSaveDialog(w, { title: 'Sauvegarder mon compte', defaultPath: `compte-${f.name}.palabre`, filters: [{ name: 'Compte Palabre', extensions: ['palabre'] }] }); if (r.canceled) return false; fs.copyFileSync(f.path, r.filePath); return true; });
 acct('import', async (_d, w) => { const r = await dialog.showOpenDialog(w, { title: 'Importer un compte', properties: ['openFile'], filters: [{ name: 'Compte Palabre', extensions: ['palabre'] }] }); return r.canceled ? null : accounts.import(r.filePaths[0]); });
 /* Jeu en cours */
+let quests = null;
+const watchApps = () => { stopGames?.(); stopGames = null; if (!gamePref.on && !quests?.on()) return; const f = TEST ? path.join(process.env.PALABRE_DATA, 'apps.json') : null; stopGames = games.watch(onApps, f ? { fake: () => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return []; } } } : {}); };
+const makeQuests = () => (quests ||= require('./quetes')({
+  file: path.join(app.getPath('userData'), 'cristaux.json'), tell: (d) => { for (const w of [win, second]) w?.webContents.send('cristal', d); },
+  icon: async (exe) => { if (!exe) return ''; const i = await app.getFileIcon(exe, { size: 'large' }); return i.isEmpty() ? '' : i.toDataURL(); }, open: (u) => { shell.openExternal(u); return 'ok'; },
+  get: async (u) => { if (TEST) { const k = /appids=(\d+)/.exec(u); const j = JSON.parse(fs.readFileSync(path.join(process.env.PALABRE_DATA, 'steam.json'), 'utf8')); return k ? j.apps : j.une; } const r = await net.fetch(u, { signal: AbortSignal.timeout(6000) }); return r.ok ? r.json() : null; },
+  ...(TEST ? { need: 4, gap: 1500, roots: Object.fromEntries(['steam', 'epic', 'xbox', 'riot'].map((k) => [k, path.join(process.env.PALABRE_DATA, 'pc', k)])), sites: process.env.PALABRE_SITES ? JSON.parse(process.env.PALABRE_SITES) : null } : {}),
+}));
+handle('quetes', async (d, w) => { const q = makeQuests(), was = q.on(), r = await q.op({ ...d, main: w !== second }); if (q.on() !== was || (q.on() && !stopGames)) watchApps(); return r; });
 async function onApps(l) {
-  openApps = (Array.isArray(l) ? l : []).map((w) => ({ exe: path.win32.basename(String(w.p || '')).replace(/\.exe$/i, '').toLowerCase(), t: String(w.t || '').slice(0, 80) })).filter((w) => w.exe && w.exe !== 'palabre'); const g = games.match(l, gamePref.extra, gamePref.hide), k = g ? g.exe + g.name : ''; if (k === gameNow) return; gameNow = k;
+  quests?.apps(l);
+  openApps = (Array.isArray(l) ? l : []).map((w) => ({ exe: path.win32.basename(String(w.p || '')).replace(/\.exe$/i, '').toLowerCase(), t: String(w.t || '').slice(0, 80) })).filter((w) => w.exe && w.exe !== 'palabre'); if (!gamePref.on) return; const g = games.match(l, gamePref.extra, gamePref.hide), k = g ? g.exe + g.name : ''; if (k === gameNow) return; gameNow = k;
   let icon = ''; if (g) try { const i = await app.getFileIcon(g.path, { size: 'large' }); if (!i.isEmpty()) icon = i.toDataURL(); } catch { /* sans logo */ } if (gameNow === k) win?.webContents.send('game', g ? { name: g.name, exe: g.exe, icon } : null);
 }
+handle('club', async () => { if (Date.now() - clubAt > 60000) { clubAt = Date.now(); await Promise.race([syncNow(), new Promise((q) => setTimeout(q, 2500))]); } readClub(); return clubCfg; });
+handle('createur', async ({ op, d }, w) => {
+  makers ||= require('./createur')(app.getPath('userData')); if (!['state', 'create', 'set', 'code', 'cancel', 'show', 'hide', 'backup', 'restore'].includes(op)) throw new Error('Action inconnue.');
+  if (op === 'backup') { const t = makers.backup(), r = await dialog.showSaveDialog(w, { title: 'Sauvegarder la clé du Club (à garder secrète)', defaultPath: 'cle-du-club-SECRET.json' }); if (r.canceled) return false; fs.writeFileSync(r.filePath, t); return true; }
+  if (op === 'restore') { const r = await dialog.showOpenDialog(w, { title: 'Reprendre la clé du Club', properties: ['openFile'], filters: [{ name: 'Sauvegarde', extensions: ['json'] }] }); return r.canceled ? makers.state() : makers.restore(fs.readFileSync(r.filePaths[0], 'utf8')); }
+  return makers[op](d || {});
+});
 handle('games', (d) => {
   const ex = (l) => (Array.isArray(l) ? l : []).slice(0, 100); gamePref = { on: !!d?.on, extra: ex(d?.extra).map((e) => ({ exe: String(e.exe).toLowerCase(), name: String(e.name).slice(0, 60) })), hide: ex(d?.hide).map(String) };
-  stopGames?.(); stopGames = null; gameNow = '?'; if (gamePref.on) { const f = !app.isPackaged && process.env.PALABRE_DATA ? path.join(process.env.PALABRE_DATA, 'apps.json') : null; stopGames = games.watch(onApps, f ? { fake: () => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return []; } } } : {}); } else win?.webContents.send('game', null);
+  gameNow = '?'; watchApps(); if (!gamePref.on) win?.webContents.send('game', null);
 });
 handle('apps', () => openApps);
 handle('external', (u) => { if (/^https?:\/\//i.test(u)) shell.openExternal(u); });

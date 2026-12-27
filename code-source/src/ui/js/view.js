@@ -49,7 +49,7 @@ const draw = {
   },
   me() {
     const el = $('#me'); if (!el) return; if (!S.me) { el.innerHTML = ''; return; } const off = V.mute || V.deaf || V.smute;
-    el.innerHTML = `<div class="mecard">${btn('mute', off ? 'mic-off' : 'mic', V.mute ? 'Réactiver le micro' : 'Couper le micro', '', 'ib ' + (off ? 'red' : ''))}${btn('deaf', V.deaf ? 'headphone-off' : 'headphones', V.deaf ? 'Réactiver le son' : 'Couper le son', '', 'ib ' + (V.deaf ? 'red' : ''))}${btn('settings', 'settings', 'Réglages')}<button class="who" data-act="statusMenu" title="${esc(S.me.display)} : changer de statut">${av({ ...S.me, status: S.me.chosen === 'invisible' ? 'offline' : S.me.chosen }, 30, true)}</button></div>`;
+    el.innerHTML = `<div class="mecard">${crBtn()}${btn('mute', off ? 'mic-off' : 'mic', V.mute ? 'Réactiver le micro' : 'Couper le micro', '', 'ib ' + (off ? 'red' : ''))}${btn('deaf', V.deaf ? 'headphone-off' : 'headphones', V.deaf ? 'Réactiver le son' : 'Couper le son', '', 'ib ' + (V.deaf ? 'red' : ''))}${btn('settings', 'settings', 'Réglages')}<button class="who" data-act="statusMenu" title="${esc(S.me.display)} : changer de statut">${av({ ...S.me, status: S.me.chosen === 'invisible' ? 'offline' : S.me.chosen }, 30, true)}</button></div>`;
   },
   dock() {
     const el = $('#dock'), vc = V.chan && chanOf(V.chan); if (!el) return; const here = S.at.chan === V.chan;
@@ -66,7 +66,7 @@ const draw = {
   side() {
     const s = curSpace(), row = (act, icon, t, x = '') => `<button class="ch ${x}" data-act="${act}">${ic(icon)}<span>${t}</span></button>`, q = (act, icon, t, n = 0) => `<button class="qk" data-act="${act}">${ic(icon, 17)}<span>${t}</span>${n ? `<b class="pip"></b>` : ''}</button>`; let h = '';
     if (s) {
-      if (s.banner || s.bnr) h += `<button class="bn" data-act="card" title="Voir le profil du serveur" style="background:linear-gradient(transparent 40%,#0008),${banCss(s, s._h)}"><span>${esc(s.slogan || '')}</span></button>`; else if (s.slogan) h += `<button class="slg0" data-act="card">${esc(s.slogan)}</button>`;
+      if (s.banner || s.bnr || s.abn) h += `<button class="bn ${s.abn ? 'abn a-' + s.abn : ''}" data-act="card" title="Voir le profil du serveur" ${s.abn ? '' : `style="background:linear-gradient(transparent 40%,#0008),${banCss(s, s._h)}"`}><span>${esc(s.slogan || '')}</span></button>`; else if (s.slogan) h += `<button class="slg0" data-act="card">${esc(s.slogan)}</button>`;
       if (!s._h.ok) h += `<p class="note">${ic('wifi-off', 16)} Hors ligne. Il reviendra quand son hôte rouvrira Palabre.</p>`;
       if (muted(s)) h += `<p class="note">Tu es muet ici jusqu'au ${when(s.members[S.me.id].until)}.</p>`;
       const ev = s.events.filter((e) => e.at > Date.now() - 72e5).length;

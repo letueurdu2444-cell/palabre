@@ -1,8 +1,0 @@
-Palabre
-Copyright (c) 2026 l'auteur de Palabre. Tous droits réservés.
-
-1. Tu peux installer et utiliser Palabre gratuitement, y compris pour héberger des serveurs.
-2. Tu peux partager l'installateur officiel, gratuitement et sans le modifier.
-3. Tu ne peux pas vendre Palabre, ni publier une version modifiée ou renommée, sans l'accord écrit de l'auteur.
-4. Les composants d'autres auteurs gardent leur propre licence (voir LICENCES-TIERCES.txt).
-5. Palabre est fourni en l'état, sans garantie. Dans les limites permises par la loi, l'auteur n'est pas responsable des dommages liés à son utilisation.

@@ -1,4 +1,4 @@
-# Palabre 0.10.0
+# Palabre 0.12.0
 
 Messagerie, vocal, caméra et partage d'écran, avec un serveur intégré à l'application.
 
@@ -52,6 +52,8 @@ Sur un serveur neuf, le premier compte connecté entre sans invitation : connect
 - `src/server/plus.js` : niveaux, commandes, tableaux, rappels, messages programmés, favoris
 - `src/ui/js/profil.js` : profil du serveur
 - `src/server/garde.js`, `src/guard/` et `src/ui/js/garde.js` : âge, avertissements, détection des contenus sexuels (côté serveur). `docs/protection.json` : liste commune, voir plus bas
+- `src/club.js`, `src/createur.js`, `src/server/club.js` et `src/ui/js/club.js` : le Club (codes signés, avantages, boosts, vitrine)
+- `src/quetes.js` et `src/ui/js/cristaux.js` : quêtes du jour, cristaux et boutique (récompenses, idées de jeux et prix en haut du fichier)
 - `src/games.js`, `src/web.js` et `src/ui/js/activite.js` : jeux en cours, sites web isolés, temps en vocal
 - `src/server/sons.js` et `src/ui/js/sons.js` : boîte à sons
 - `src/ui/js/look.js` : thèmes, polices, formes, décorations
@@ -74,4 +76,25 @@ Les données sont dans `%APPDATA%\palabre\serveur` (bouton dans Réglages, Serve
 
 ## Bannir ou débloquer quelqu'un sur tous les serveurs
 
-Le bannissement automatique ferme tous les serveurs hébergés sur un même PC. Pour l'étendre à toute l'appli, modifie `docs/protection.json` sur GitHub : mets l'identifiant de la personne (bouton « Copier son identifiant », Panel → Protection) dans `bannis`. Pour corriger une erreur partout, mets-le dans `debloques`. Chaque Palabre relit cette liste toutes les 3 heures. N'y écris jamais d'adresse IP ni de nom : la page est publique.
+Le bannissement automatique ferme tous les serveurs hébergés sur un même PC. Pour l'étendre à toute l'appli, modifie `code-source/docs/protection.json` sur GitHub (crée-le s'il n'existe pas, avec `{ "bannis": [], "debloques": [] }`) : mets l'identifiant de la personne (bouton « Copier son identifiant », Panel → Protection) dans `bannis`. Pour corriger une erreur partout, mets-le dans `debloques`. Chaque Palabre relit cette liste toutes les 3 heures. N'y écris jamais d'adresse IP ni de nom : la page est publique.
+
+
+## Ouvrir et gérer le Club
+
+1. Crée un lien de paiement de 10 € (par exemple un Payment Link Stripe, paiement unique). Avec Stripe, l'identifiant du client est ajouté tout seul : tu le retrouves dans le paiement sous « client_reference_id ». Avec un autre service, ajoute un champ « Identifiant Palabre ».
+2. Dans Palabre : Ctrl + K, tape « gérer le club », puis « Créer la clé du Club ». Clique tout de suite sur « Sauvegarder la clé » et range ce fichier hors de GitHub. **Ne la montre à personne** : elle permet de fabriquer des codes gratuits. Si tu la perds, tu ne pourras plus en fabriquer.
+3. Colle ton lien de paiement, enregistre, puis « Publier sur GitHub ». Le Club s'ouvre partout en 3 heures au plus.
+4. À chaque paiement : vérifie qu'il est bien arrivé, colle l'identifiant du client dans « Fabriquer un code », et envoie-lui le code. Il dure 30 jours et ne marche que pour son compte. Un deuxième code pour la même personne s'ajoute à la suite.
+5. Remboursement : annule le code, puis publie de nouveau.
+6. Vitrine : un membre t'envoie sa demande (VITRINE-…). Regarde son serveur, ajoute-le, puis publie.
+
+`club.json` et `protection.json` ne sont pas dans le zip, exprès : sinon, chaque mise à jour effacerait les tiens sur GitHub.
+
+Avant de vendre : il faut une activité déclarée (micro-entreprise par exemple), des conditions de vente et une adresse de contact.
+
+
+## Publier une mise à jour avec le panneau
+
+Ouvre https://letueurdu2444-cell.github.io/palabre/admin.html (ou `Publier.html`, dans le zip), connecte-toi avec ta clé GitHub, puis dépose `Palabre.zip` sans l'extraire. Le panneau vérifie la version, met les fichiers au bon endroit et suit la fabrication jusqu'à la mise en ligne.
+
+La clé GitHub permet de modifier l'appli que tout le monde installe : ne la donne à personne. Si elle a pu être vue, supprime-la sur https://github.com/settings/personal-access-tokens et crées-en une autre.

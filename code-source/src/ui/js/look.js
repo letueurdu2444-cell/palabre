@@ -81,4 +81,4 @@ Object.assign(A, {
   wall: () => pickImage(async (f) => { await setWall(f); settings('look'); }), noWall: () => { store.del('wall'); setLook('wall', false); settings('look'); },
 });
 /* Nom décoré */
-const fancy = (u, text = u.display, col = '') => `<span class="nx ${u.fx?.name ? 'n-' + u.fx.name : ''}" style="--c1:${col || u.color};--c2:${u.fx?.c2 || u.color}${!u.fx?.name && col ? `;color:color-mix(in srgb,${col} 65%,var(--ink))` : ''}">${esc(text)}</span>`;
+const fancy = (u, text = u.display, col = '') => `<span class="nx ${u.fx?.name ? 'n-' + u.fx.name : ''} ${u.fx?.font ? 'ft-' + u.fx.font : ''}" style="--c1:${col || u.color};--c2:${u.fx?.c2 || u.color}${!u.fx?.name && col ? `;color:color-mix(in srgb,${col} 65%,var(--ink))` : ''}">${esc(text)}</span>`;

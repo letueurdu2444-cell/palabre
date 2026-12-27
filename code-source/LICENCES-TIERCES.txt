@@ -1347,3 +1347,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--------------------------------------------------------------------
+Polices du Club (SIL Open Font License 1.1, https://openfontlicense.org)
+- pacifico : Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+- orbitron : Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), with Reserved Font Name: "Orbitron"
+- press-start-2p : Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P".
+- caveat : Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+- cinzel-decorative : Copyright (c) 2012 Natanael Gama (info@ndiscovered.com), with Reserved Font Name 'Cinzel'
+- bungee : Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+- righteous : Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+- creepster : Copyright (c) 2011, Font Diner, Inc (diner@fontdiner.com),

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' file:; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<title>Palabre, publier une mise à jour</title>
+<style>
+@font-face{font-family:Brico;src:url(bricolage.woff2);font-weight:200 800;font-display:swap}
+@font-face{font-family:Instru;src:url(instrument.woff2);font-weight:400 700;font-display:swap}
+:root{--deep:#0b1716;--side:#10201f;--bg:#162a28;--up:#1f3734;--line:#2f4c48;--ink:#e6efea;--soft:#a9c0b9;--am:#f0a63c;--ok:#7bc88f;--bad:#f08573;color-scheme:dark}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:var(--deep);color:var(--ink);font:400 1.04rem/1.55 Instru,"Segoe UI",sans-serif;padding:12px}
+h1,h2,h3{font-family:Brico,Instru,"Segoe UI",sans-serif;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}h1{font-size:clamp(1.9rem,4vw,2.7rem)}h2{font-size:1.45rem;margin-bottom:.7rem}
+a{color:var(--am)}:focus-visible{outline:3px solid var(--am);outline-offset:3px;border-radius:8px}
+main{display:grid;gap:12px;max-width:980px;margin:0 auto}.p{background:var(--bg);border-radius:28px;padding:clamp(20px,3.6vw,38px);min-width:0}
+header{max-width:980px;margin:0 auto 12px;display:flex;align-items:center;gap:.7rem;background:var(--side);border-radius:24px;padding:.6rem .7rem .6rem 1.1rem;font:700 1.15rem Brico,"Segoe UI",sans-serif}header span{margin-right:auto}
+button,.b{font:650 1rem Instru,"Segoe UI",sans-serif;color:var(--ink);background:var(--up);border:0;border-radius:2rem;padding:.6rem 1.2rem;cursor:pointer;text-decoration:none;display:inline-block}button:hover,.b:hover{filter:brightness(1.12)}.go{background:var(--am);color:#10201f}.big{font:700 1.2rem Brico,"Segoe UI",sans-serif;padding:.9rem 1.8rem}button:disabled{opacity:.5;cursor:not-allowed;filter:none}
+p+p,.gap{margin-top:.7rem}.soft{color:var(--soft)}small{color:var(--soft)}.row{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;margin-top:1rem}
+ol{padding-left:1.3rem;display:grid;gap:.45rem;margin:.9rem 0}input[type=password]{width:100%;font:400 1rem ui-monospace,Consolas,monospace;color:var(--ink);background:var(--side);border:1.5px solid var(--line);border-radius:14px;padding:.75rem .9rem;margin-top:.35rem}label{display:block}.ck{display:flex;gap:.6rem;align-items:start;margin-top:.8rem}.ck input{width:1.15rem;height:1.15rem;margin-top:.2rem;accent-color:var(--am);flex:none}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.facts div{background:var(--side);border-radius:18px;padding:1rem 1.1rem}.facts b{display:block;font:700 1.7rem Brico,"Segoe UI",sans-serif}
+.drop{display:grid;place-items:center;text-align:center;gap:.5rem;border:2px dashed var(--line);border-radius:22px;padding:2.4rem 1rem;cursor:pointer;background:var(--side)}.drop.on,.drop:hover{border-color:var(--am)}.drop b{font:700 1.3rem Brico,"Segoe UI",sans-serif}.drop input{position:absolute;opacity:0;pointer-events:none}
+.note{background:var(--side);border-left:4px solid var(--am);border-radius:0 16px 16px 0;padding:.9rem 1.1rem;margin-top:1rem}.note.bad{border-color:var(--bad)}.note.ok{border-color:var(--ok)}
+.st{list-style:none;padding:0;display:grid;gap:.6rem}.st li{display:grid;grid-template-columns:30px 1fr auto;gap:.8rem;align-items:center;background:var(--side);border-radius:16px;padding:.8rem 1rem}.st i{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font:700 .9rem sans-serif;color:#10201f}.st .run i{border-color:var(--am);border-right-color:transparent;animation:t 1s linear infinite}.st .ok i{background:var(--ok);border-color:var(--ok)}.st .ko i{background:var(--bad);border-color:var(--bad)}@keyframes t{to{transform:rotate(1turn)}}
+.bar{height:8px;border-radius:8px;background:var(--side);overflow:hidden;margin-top:1rem}.bar i{display:block;height:100%;width:0;background:var(--am);transition:width .2s}
+table{width:100%;border-collapse:collapse}td{padding:.55rem .4rem;border-top:1px solid var(--line)}td:last-child{text-align:right}details{margin-top:.9rem}summary{cursor:pointer;color:var(--soft)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .88rem ui-monospace,Consolas,monospace;color:var(--soft);max-height:220px;overflow:auto;margin-top:.5rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#f0a63c"/><path d="M14 14h22a12 12 0 0 1 0 24H25l-11 9z" fill="#10201f"/><path d="M52 27v24l-9-6H31a8 8 0 0 1-6-3h12a15 15 0 0 0 15-15z" fill="#fff6e4"/></svg><span>Palabre, côté créateur</span><button id="out" hidden>Se déconnecter</button></header>
+<main>
+  <section class="p" id="login"><h1>Publier une mise à jour</h1><p class="gap soft">Cette page est ouverte à tous, mais elle ne sert à rien sans ta clé GitHub. La clé reste dans ton navigateur : elle est envoyée à GitHub, et à personne d'autre.</p>
+    <ol><li><a id="mk" target="_blank" rel="noreferrer">Crée ta clé sur GitHub</a> (tout est déjà rempli).</li><li>Dans <b>Repository access</b>, choisis <b>Only select repositories</b>, puis <b id="rn"></b>.</li><li>Descends, clique sur <b>Generate token</b>, puis copie la clé.</li></ol>
+    <form id="lf"><label>Ta clé<input type="password" id="key" required autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label><label class="ck"><input type="checkbox" id="keep"><span>Rester connecté sur ce PC<br><small>Seulement si tu es seul à l'utiliser.</small></span></label><div class="row"><button class="go">Se connecter</button></div></form><p class="note bad" id="lerr" role="alert" hidden></p></section>
+  <div id="app" hidden style="display:contents">
+    <section class="p"><h1>Bonjour !</h1><div class="facts gap" id="facts"></div><div id="warn"></div></section>
+    <section class="p" id="pub"><h2>Publier une version</h2><label class="drop" id="drop"><input type="file" id="file" accept=".zip"><b>Dépose Palabre.zip ici</b><span class="soft">ou clique pour le choisir. Pas besoin de l'extraire.</span></label><p class="note bad" id="ferr" role="alert" hidden></p>
+      <div id="ready" hidden><h2 class="gap" id="rt"></h2><p id="rs" class="soft"></p><ul id="rn2" class="gap"></ul><div id="rw"></div><label class="ck" id="cl" hidden><input type="checkbox" id="clean"><span>Ranger le dépôt<br><small id="clt"></small></span></label><details><summary>Voir les fichiers modifiés</summary><pre id="rl"></pre></details><div class="row"><button class="go big" id="send">Publier</button><button id="cancel">Annuler</button></div><div class="bar" id="bar" hidden><i></i></div><p id="bt" class="soft gap" role="status"></p></div></section>
+    <section class="p" id="follow" hidden><h2 id="ft">Publication en cours</h2><ul class="st" id="steps"></ul><div id="fend" role="status"></div></section>
+    <section class="p"><h2>Versions en ligne</h2><table id="rel"></table></section>
+  </div>
+</main>
+<script>
+'use strict';
+// Le dépôt se déduit de l'adresse du site ; ouverte depuis le PC, la page utilise celui de Palabre.
+const web = /^([^.]+)\.github\.io$/.exec(location.hostname), OWN = web ? web[1] : 'letueurdu2444-cell', REPO = web ? location.pathname.split('/')[1] || OWN + '.github.io' : 'palabre', API = `https://api.github.com/repos/${OWN}/${REPO}`, DIR = 'code-source/', FLOW = 'publier.yml';
+const $ = (i) => document.getElementById(i), pause = (ms) => new Promise((q) => setTimeout(q, ms)), show = (e, on = true) => { e.hidden = !on; }, el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
+const box = { get(k) { try { return sessionStorage.getItem(k) || localStorage.getItem(k); } catch { return null; } }, set(k, v, long) { try { (long ? localStorage : sessionStorage).setItem(k, v); } catch { /* stockage refusé */ } }, del(k) { try { sessionStorage.removeItem(k); localStorage.removeItem(k); } catch { /* rien */ } } };
+let KEY = '', REPOINFO = null, LAST = null, plan = null, timer = null;
+const err = (m, status) => Object.assign(new Error(m), { status });
+async function gh(path, opt = {}, tries = 4) {
+  const r = await fetch(path.startsWith('https') ? path : API + path, { ...opt, cache: 'no-store', headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + KEY, ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } }).catch(() => { throw err('GitHub ne répond pas. Vérifie ta connexion.'); });
+  if ((r.status === 429 || (r.status === 403 && (r.headers.get('retry-after') || r.headers.get('x-ratelimit-remaining') === '0')) || r.status >= 500) && tries > 1) { await pause(Math.min(60, +r.headers.get('retry-after') || 5) * 1000); return gh(path, opt, tries - 1); }
+  if (r.status === 204) return null; const j = await r.json().catch(() => ({})); if (!r.ok) throw err({ 401: 'Clé refusée ou expirée. Crée-en une nouvelle.', 403: "Cette clé n'a pas les droits nécessaires. Recrée-la avec le lien de la page de connexion.", 404: "Introuvable. Vérifie que la clé donne bien accès au dépôt « " + REPO + " »." }[r.status] || 'GitHub a répondu : ' + (j.message || r.status), r.status); return j;
+}
+const post = (p, b, method = 'POST') => gh(p, { method, body: JSON.stringify(b) });
+const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+const day = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+const note = (t, c = '') => { const n = el('p', null, 'note ' + c); n.append(...[].concat(t)); return n; }, link = (t, h) => { const a = el('a', t); a.href = h; a.target = '_blank'; a.rel = 'noreferrer'; return a; };
+const utf = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+const fileOf = async (p) => { try { return utf((await gh('/contents/' + p)).content); } catch (e) { if (e.status === 404) return null; throw e; } };
+
+/* ---------- Connexion ---------- */
+$('rn').textContent = REPO; $('mk').href = `https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent('Panneau Palabre')}&description=${encodeURIComponent('Publier les mises à jour de Palabre')}&target_name=${OWN}&expires_in=90&contents=write&actions=write`;
+async function enter(k, keep) { KEY = k; REPOINFO = await gh(''); if (!REPOINFO.permissions?.push) throw err("Cette clé peut lire le dépôt, mais pas le modifier. Recrée-la avec le lien ci-dessus."); if (keep != null) { box.del('pal-cle'); box.set('pal-cle', k, keep); } show($('login'), false); show($('app')); show($('out')); await state(); const s = box.get('pal-suivi'); if (s) follow(JSON.parse(s)); }
+$('lf').onsubmit = async (e) => { e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; show($('lerr'), false); try { await enter($('key').value.trim(), $('keep').checked); $('key').value = ''; } catch (x) { KEY = ''; $('lerr').textContent = x.message; show($('lerr')); } b.disabled = false; };
+$('out').onclick = () => { box.del('pal-cle'); box.del('pal-suivi'); location.reload(); };
+
+/* ---------- État ---------- */
+async function state() {
+  const [rels, pk, stray, runs] = await Promise.all([gh('/releases?per_page=12'), fileOf(DIR + 'package.json'), fileOf('package.json'), gh('/actions/runs?per_page=1').catch(() => null)]);
+  LAST = rels.find((r) => !r.draft && !r.prerelease && /^v\d/.test(r.tag_name)) || null; const on = LAST ? LAST.tag_name.slice(1) : null, repo = pk ? JSON.parse(pk).version : null, wrong = stray ? JSON.parse(stray) : null, run = runs?.workflow_runs?.[0];
+  $('facts').replaceChildren(...[[on || 'Aucune', LAST ? 'En ligne depuis le ' + day(LAST.published_at) : 'version en ligne'], [String(rels.reduce((a, r) => a + r.assets.filter((x) => /\.exe$/.test(x.name)).reduce((n, x) => n + x.download_count, 0), 0)), 'téléchargements (mises à jour comprises)'], [run ? (run.status !== 'completed' ? 'En cours' : run.conclusion === 'success' ? 'Réussie' : 'Échouée') : '?', 'Dernière publication']].map(([b, t]) => { const d = el('div'); d.append(el('b', b), el('small', t)); return d; }));
+  const w = $('warn'); w.replaceChildren(); if (wrong?.name === 'palabre' && (!on || cmp(wrong.version, on) > 0)) w.append(note(`La version ${wrong.version} a été déposée au mauvais endroit sur GitHub, donc elle n'est pas en ligne. Dépose ton zip ci-dessous pour la publier correctement.`, 'bad')); else if (repo && on && cmp(repo, on) > 0 && run?.status === 'completed') { const b = el('button', 'Relancer la fabrication'); b.onclick = () => relaunch(b); const n = note(`La version ${repo} est sur GitHub, mais n'est pas en ligne.`, 'bad'); n.append(el('br'), b); w.append(n); }
+  $('rel').replaceChildren(...(rels.length ? rels.map((r) => { const t = el('tr'), a = el('td'), b = el('td', day(r.published_at)); a.append(link(r.tag_name.replace(/^v/, 'Palabre '), r.html_url)); t.append(a, el('td', r.assets.filter((x) => /\.exe$/.test(x.name)).reduce((n, x) => n + x.download_count, 0) + ' téléchargements'), b); return t; }) : [el('tr', 'Aucune version pour le moment.')]));
+}
+async function relaunch(b) { if (b) b.disabled = true; try { const after = (await gh('/actions/runs?per_page=1')).workflow_runs[0]?.id || 0; await post(`/actions/workflows/${FLOW}/dispatches`, { ref: REPOINFO.default_branch }); follow({ after, version: JSON.parse(await fileOf(DIR + 'package.json')).version }); } catch (e) { alert(e.message); if (b) b.disabled = false; } }
+
+/* ---------- Lecture du zip, sans bibliothèque ---------- */
+async function unzip(f) {
+  const tail = new DataView(await f.slice(Math.max(0, f.size - 65557)).arrayBuffer()); let e = tail.byteLength - 22; while (e >= 0 && tail.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw err("Ce fichier n'est pas un zip lisible. Télécharge-le de nouveau.");
+  const n = tail.getUint16(e + 10, true), size = tail.getUint32(e + 12, true), at = tail.getUint32(e + 16, true), d = new DataView(await f.slice(at, at + size).arrayBuffer()), out = []; let p = 0;
+  for (let i = 0; i < n; i++) { if (d.getUint32(p, true) !== 0x02014b50) throw err('Ce zip est abîmé. Télécharge-le de nouveau.'); const m = d.getUint16(p + 10, true), c = d.getUint32(p + 20, true), u = d.getUint32(p + 24, true), l = d.getUint16(p + 28, true), x = d.getUint16(p + 30, true), k = d.getUint16(p + 32, true), o = d.getUint32(p + 42, true); out.push({ name: new TextDecoder().decode(new Uint8Array(d.buffer, p + 46, l)).replace(/\\/g, '/'), m, c, u, o }); p += 46 + l + x + k; }
+  return { list: out.filter((x) => !x.name.endsWith('/')), async read(x) { const h = new DataView(await f.slice(x.o, x.o + 30).arrayBuffer()), s = x.o + 30 + h.getUint16(26, true) + h.getUint16(28, true), b = f.slice(s, s + x.c); const r = x.m === 0 ? await b.arrayBuffer() : x.m === 8 ? await new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer() : null; if (!r || r.byteLength !== x.u) throw err('Ce zip est abîmé. Télécharge-le de nouveau.'); return new Uint8Array(r); } };
+}
+const sha1 = async (b) => { const h = new TextEncoder().encode(`blob ${b.length}\0`), t = new Uint8Array(h.length + b.length); t.set(h); t.set(b, h.length); return [...new Uint8Array(await crypto.subtle.digest('SHA-1', t))].map((x) => x.toString(16).padStart(2, '0')).join(''); };
+const asText = (b) => { if (b.length > 300000) return null; try { const t = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(b); return t.includes('\0') ? null : t; } catch { return null; } };
+const b64 = (b) => new Promise((q) => { const r = new FileReader(); r.onload = () => q(r.result.slice(r.result.indexOf(',') + 1)); r.readAsDataURL(new Blob([b])); });
+/* Fichiers réglés sur GitHub (Club, bannissements) : jamais remplacés ni supprimés par une mise à jour. */
+const KEEP = /^code-source\/docs\/(club|protection)\.json$/, SECRET = /club-createur\.json$|cle-du-club|\.palabre$|(^|\/)\.env/i;
+async function prepare(f) {
+  const z = await unzip(f), mark = z.list.find((x) => /(^|\/)code-source\/package\.json$/.test(x.name)); if (!mark) throw err("Je ne trouve pas le dossier « code-source » dans ce zip. Dépose le fichier Palabre.zip tel que tu l'as reçu.");
+  const root = mark.name.slice(0, -'package.json'.length), list = z.list.filter((x) => x.name.startsWith(root) && !/(^|\/)(node_modules|dist|\.git)\//.test(x.name.slice(root.length))), files = [];
+  for (const x of list) { const path = DIR + x.name.slice(root.length); if (path.split('/').includes('..')) throw err('Ce zip contient un chemin interdit.'); if (KEEP.test(path)) continue; if (SECRET.test(path)) throw err(`Ce zip contient un fichier secret (${path.split('/').pop()}). Il ne doit jamais aller sur GitHub.`); const data = await z.read(x); if (/\.json$/.test(path) && data.length < 200000 && /"palabre"\s*:\s*"club"/.test(asText(data) || '')) throw err('Ce zip contient la clé secrète du Club. Il ne doit jamais aller sur GitHub.'); files.push({ path, data, sha: await sha1(data) }); }
+  const get = (p) => { const x = files.find((y) => y.path === DIR + p); return x && asText(x.data); }, pk = JSON.parse(get('package.json') || '{}'); if (pk.name !== 'palabre' || !/^\d+\.\d+\.\d+$/.test(pk.version || '')) throw err("Ce zip n'est pas une version de Palabre."); for (const p of ['src/main.js', 'package-lock.json', 'docs/index.html', 'docs/nouveautes.json', 'test/demarrage.js']) if (!files.some((x) => x.path === DIR + p)) throw err(`Ce zip est incomplet : il manque ${p}.`);
+  const news = JSON.parse(get('docs/nouveautes.json')).find((x) => x.version === pk.version), branch = REPOINFO.default_branch, ref = await gh('/git/ref/heads/' + branch), head = ref.object.sha, base = (await gh('/git/commits/' + head)).tree.sha, tree = await gh(`/git/trees/${base}?recursive=1`); if (tree.truncated) throw err('Le dépôt est trop gros pour être comparé.');
+  const now = new Map(tree.tree.filter((x) => x.type === 'blob').map((x) => [x.path, x])), change = files.filter((x) => now.get(x.path)?.sha !== x.sha), names = new Set(files.map((x) => x.path)), gone = [...now.keys()].filter((p) => p.startsWith(DIR) && !names.has(p) && !KEEP.test(p)), stray = [...now.keys()].filter((p) => names.has(DIR + p) || /^(src|test|docs|build)\//.test(p));
+  return { version: pk.version, news, head, base, branch, now, change, gone, stray, flow: now.has('.github/workflows/' + FLOW), ico: now };
+}
+function pick(f) {
+  if (!f) return; show($('ferr'), false); show($('ready'), false); $('drop').querySelector('b').textContent = 'Je vérifie le zip…';
+  prepare(f).then((p) => {
+    plan = p; const on = LAST?.tag_name.slice(1), c = on ? cmp(p.version, on) : 1; if (c < 0) throw err(`Ce zip contient la version ${p.version}, plus ancienne que celle en ligne (${on}). Prends le dernier zip.`); if (!p.flow) throw err('Le fichier .github/workflows/publier.yml manque sur GitHub : sans lui, rien ne peut être fabriqué.');
+    $('rt').textContent = c === 0 ? `Version ${p.version}, déjà en ligne` : `Palabre ${p.version}${p.news ? ' : ' + p.news.titre : ''}`; $('rs').textContent = p.change.length + p.gone.length ? `${p.change.length} fichier${p.change.length > 1 ? 's' : ''} à envoyer${p.gone.length ? `, ${p.gone.length} ancien${p.gone.length > 1 ? 's' : ''} à retirer` : ''}. Tes réglages du Club et des bannissements ne bougent pas.` : 'Tout est déjà sur GitHub.';
+    $('rn2').replaceChildren(...(c > 0 && p.news ? p.news.points.map((t) => el('li', t)) : [])); $('rw').replaceChildren(...(c === 0 ? [note("Seul le site sera mis à jour : l'appli garde le même numéro, donc personne ne recevra de mise à jour.")] : [])); $('rl').textContent = [...p.change.map((x) => (p.now.has(x.path) ? 'modifié  ' : 'nouveau  ') + x.path), ...p.gone.map((x) => 'retiré   ' + x)].join('\n') || 'Aucun';
+    show($('cl'), p.stray.length > 0); $('clean').checked = false; $('clt').textContent = `${p.stray.length} fichiers ont été déposés à la racine par erreur. Coche pour les retirer (ils restent dans l'historique).`; $('send').textContent = c === 0 ? 'Mettre le site à jour' : `Publier la ${p.version}`; $('send').disabled = !(p.change.length + p.gone.length + p.stray.length); show($('ready')); show($('bar'), false); $('bt').textContent = '';
+  }).catch((x) => { plan = null; $('ferr').textContent = x.message; show($('ferr')); }).finally(() => { $('drop').querySelector('b').textContent = 'Dépose Palabre.zip ici'; $('file').value = ''; });
+}
+$('file').onchange = (e) => pick(e.target.files[0]); const D = $('drop'); for (const k of ['dragover', 'drop']) document.addEventListener(k, (e) => e.preventDefault()); D.ondragover = () => D.classList.add('on'); D.ondragleave = () => D.classList.remove('on'); D.ondrop = (e) => { D.classList.remove('on'); pick(e.dataTransfer.files[0]); };
+$('cancel').onclick = () => { plan = null; show($('ready'), false); };
+
+/* ---------- Envoi : un seul commit, tout ou rien ---------- */
+$('send').onclick = async () => {
+  const p = plan; if (!p) return; $('send').disabled = $('cancel').disabled = true; show($('bar')); const say = (t, k) => { $('bt').textContent = t; $('bar').firstElementChild.style.width = k * 100 + '%'; };
+  try {
+    const tree = [], mode = (x) => p.now.get(x)?.mode || '100644', big = []; for (const x of p.change) { const t = asText(x.data); if (t != null) tree.push({ path: x.path, mode: mode(x.path), type: 'blob', content: t }); else big.push(x); }
+    for (let i = 0; i < big.length; i++) { say(`Envoi ${i + 1} sur ${big.length}…`, 0.05 + 0.75 * (i / big.length)); const r = await post('/git/blobs', { content: await b64(big[i].data), encoding: 'base64' }); if (r.sha !== big[i].sha) throw err('Un fichier est arrivé abîmé. Réessaie.'); tree.push({ path: big[i].path, mode: mode(big[i].path), type: 'blob', sha: r.sha }); }
+    for (const x of [...p.gone, ...($('clean').checked && !$('cl').hidden ? p.stray : [])]) tree.push({ path: x, mode: mode(x), type: 'blob', sha: null });
+    if (!tree.length) throw err('Il n’y a rien à envoyer.'); say('Assemblage…', 0.85); const t = await post('/git/trees', { base_tree: p.base, tree }), c = await post('/git/commits', { message: `Palabre ${p.version}`, tree: t.sha, parents: [p.head] });
+    say('Publication…', 0.95); await post('/git/refs/heads/' + p.branch, { sha: c.sha }, 'PATCH').catch((e) => { throw e.status === 422 ? err('Le dépôt a changé entre-temps. Dépose le zip encore une fois.') : e; });
+    say('Envoyé !', 1); plan = null; show($('ready'), false); follow({ sha: c.sha, version: p.version });
+  } catch (e) { $('ferr').textContent = e.message + ' Rien n’a été publié.'; show($('ferr')); show($('bar'), false); $('bt').textContent = ''; } $('send').disabled = $('cancel').disabled = false;
+};
+
+/* ---------- Suivi ---------- */
+const STEPS = [['envoi', 'Fichiers reçus par GitHub'], ['site', 'Site mis à jour'], ['outils', 'Préparation'], ['fab', "Fabrication de l'installateur"], ['essai', "Essai de l'appli sur Windows"], ['ligne', 'Mise en ligne']];
+function paint(s, extra = {}) { $('steps').replaceChildren(...STEPS.filter(([k]) => s[k] !== 'non').map(([k, n]) => { const li = el('li', null, s[k] || ''), i = el('i', s[k] === 'ok' ? '✓' : s[k] === 'ko' ? '!' : ''); li.append(i, el('span', n), el('small', { ok: 'fait', ko: 'échec', run: extra[k] || 'en cours' }[s[k]] || 'à venir')); return li; })); }
+function follow(job) {
+  clearTimeout(timer); box.set('pal-suivi', JSON.stringify(job)); show($('follow')); $('fend').replaceChildren(); $('ft').textContent = `Publication de la ${job.version}`; $('follow').scrollIntoView({ behavior: 'smooth', block: 'start' }); let miss = 0;
+  const st = (x) => (!x || x.status === 'queued' || x.status === 'pending' ? '' : x.status !== 'completed' ? 'run' : x.conclusion === 'success' ? 'ok' : x.conclusion === 'skipped' ? 'non' : 'ko');
+  const end = (n) => { box.del('pal-suivi'); $('fend').replaceChildren(n); state().catch(() => {}); };
+  const look = async () => {
+    try {
+      const l = (await gh('/actions/runs?per_page=10' + (job.sha ? '&head_sha=' + job.sha : '&event=workflow_dispatch'))).workflow_runs.filter((r) => (r.path || '').includes(FLOW) && (job.sha || r.id > job.after)), run = l[0];
+      if (!run) { paint({ envoi: 'ok' }); if (++miss > 12) return end(note(["GitHub n'a pas démarré la fabrication. Regarde la page ", link('Actions', `https://github.com/${OWN}/${REPO}/actions`), '.'], 'bad')); }
+      else {
+        const jobs = (await gh(`/actions/runs/${run.id}/jobs`)).jobs, site = jobs.find((j) => j.name === 'site'), app = jobs.find((j) => j.name === 'appli'), s = (r) => st(app?.steps?.find((x) => r.test(x.name))), done = run.status === 'completed', v = { envoi: 'ok', site: st(site), outils: s(/^Installer/), fab: s(/^Fabriquer/), essai: s(/^Verifier/), ligne: s(/^Publier$/) };
+        if (!v.outils && app?.status === 'in_progress') v.outils = 'run'; if (app && st(app) === 'ko' && !Object.values(v).includes('ko')) v.outils = 'ko'; const min = Math.max(0, Math.floor((Date.now() - new Date(run.created_at)) / 60000)); paint(v, { fab: min ? `en cours, ${min} min` : 'en cours' });
+        if (done) {
+          if (run.conclusion !== 'success') { const b = el('button', 'Relancer'); b.onclick = () => relaunch(b); const n = note(["La publication s'est arrêtée. L'ancienne version reste en ligne, personne n'est touché. ", link('Voir le détail', run.html_url)], 'bad'); n.append(el('br'), b); return end(n); }
+          if (v.ligne === 'non') return end(note(`Le site est à jour. La version ${job.version} était déjà en ligne.`, 'ok'));
+          const r = await gh('/releases/tags/v' + job.version).catch(() => null), f = r?.assets.find((x) => x.name === 'Palabre-Installation.exe'), y = r?.assets.some((x) => x.name === 'latest.yml'); if (f && y) return end(note([`La version ${job.version} est en ligne. Ceux qui ont installé Palabre verront le bouton « Mise à jour » dans les 15 minutes. `, link('Voir la page', r.html_url)], 'ok')); if (++miss > 12) return end(note(['La fabrication est finie, mais je ne trouve pas la version en ligne. ', link('Voir le détail', run.html_url)], 'bad'));
+        }
+      }
+    } catch (e) { if (e.status === 401) return end(note(e.message, 'bad')); }
+    timer = setTimeout(look, 10000);
+  };
+  paint({ envoi: 'ok' }); look();
+}
+const saved = box.get('pal-cle'); if (saved) enter(saved).catch((e) => { KEY = ''; box.del('pal-cle'); show($('app'), false); show($('out'), false); show($('login')); $('lerr').textContent = e.message; show($('lerr')); });
+</script>
+</body>
+</html>
