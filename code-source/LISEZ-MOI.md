@@ -2,26 +2,12 @@
 
 Messagerie, vocal, caméra et partage d'écran, avec un serveur intégré à l'application.
 
-## Mises à jour automatiques
+## Mises à jour et site
 
-Mise en place, une seule fois :
-
-1. Sur github.com, crée un dépôt **public** (bouton New), sans rien cocher d'autre.
-2. Clique sur « uploading an existing file » et glisse **le contenu** de ce dossier, `.github` compris. Commit changes.
-3. Onglet Actions : attends le rond vert (10 à 20 minutes).
-4. L'installateur est là : `https://github.com/TON-PSEUDO/TON-DEPOT/releases/latest/download/Palabre-Installation.exe`
-
-Pour chaque nouvelle version : augmente `"version"` dans `package.json` (0.4.0 devient 0.4.1), puis dépose les fichiers modifiés au même endroit.
-GitHub fabrique, vérifie que l'appli démarre sur Windows, publie. Les PC cherchent au démarrage puis toutes les 3 heures.
-
-Ne renomme pas et ne supprime pas le dépôt : c'est son adresse qui est inscrite dans les applis installées.
-Protège ton compte GitHub (double authentification) : celui qui y entre peut envoyer une mise à jour à tout le monde.
-
-## Le site
-
-Le dossier `docs` est le site. Pour le mettre en ligne : Settings, Pages, Source « Deploy from a branch », branche `main`, dossier `/docs`, Save.
-Il apparaît à `https://TON-PSEUDO.github.io/TON-DEPOT/` et donne toujours la dernière version publiée.
-À chaque version, ajoute une entrée en haut de `docs/nouveautes.json`.
+Le dépôt GitHub contient le dossier `code-source` et, à la racine, `.github/workflows/publier.yml` (copie dans `build/publier-github.yml`).
+Pour publier : dépose le dossier `code-source` entier (Add file, Upload files) avec un nouveau numéro de version dans `package.json`.
+GitHub met le site à jour, fabrique l'installateur, vérifie qu'il démarre, puis le publie.
+Ne renomme pas le dépôt : son adresse est inscrite dans les applis installées.
 
 ## Microsoft Store (gratuit, sans avertissement Windows)
 

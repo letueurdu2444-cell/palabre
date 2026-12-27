@@ -33,7 +33,7 @@ function addresses() {
   return out.sort((a, b) => score(a) - score(b));
 }
 const slotOf = (w) => (w === second ? 'test' : 'principal');
-const info = () => ({ store: !!process.windowsStore, update: updates ? updates.state() : { can: false }, localKey: hosted?.localKey || null, accounts: accounts.list(), version: app.getVersion(), platform: process.platform, hosting: !!hosted, port: hosted?.port || null, addresses: addresses(), tray: prefs.tray, login: app.getLoginItemSettings().openAtLogin });
+const info = () => ({ dev: !app.isPackaged, store: !!process.windowsStore, update: updates ? updates.state() : { can: false }, localKey: hosted?.localKey || null, accounts: accounts.list(), version: app.getVersion(), platform: process.platform, hosting: !!hosted, port: hosted?.port || null, addresses: addresses(), tray: prefs.tray, login: app.getLoginItemSettings().openAtLogin });
 
 function startHost() {
   if (hosted) return Promise.resolve(hosted);
@@ -95,7 +95,8 @@ else {
       tray.setToolTip('Palabre');
       tray.setContextMenu(Menu.buildFromTemplate([
         { label: 'Ouvrir Palabre', click: openMain },
-        { label: 'Fenêtre de test (2e compte)', click: openSecond },
+        // Outil de développement : absent de la version installée.
+        ...(app.isPackaged ? [] : [{ label: 'Fenêtre de test (2e compte)', click: openSecond }]),
         { type: 'separator' },
         { label: 'Quitter', click: () => app.quit() },
       ]));
@@ -138,7 +139,7 @@ handle('lan', () => {
   return lan.search([...t]);
 });
 handle('prefs', (d) => { if (typeof d?.tray === 'boolean') prefs.tray = d.tray; if (typeof d?.login === 'boolean') app.setLoginItemSettings({ openAtLogin: d.login, path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath }); savePrefs(); return info(); });
-handle('second', openSecond);
+handle('second', () => { if (!app.isPackaged) openSecond(); });
 handle('focus', (_d, w) => { w.show(); if (w.isMinimized()) w.restore(); w.focus(); });
 handle('flash', (_d, w) => { if (!w.isFocused()) w.flashFrame(true); });
 handle('overlay', (d, w) => { try { w.setTitleBarOverlay({ color: String(d.color), symbolColor: String(d.symbol), height: 45 }); } catch { /* selon l'OS */ } });
