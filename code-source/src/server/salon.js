@@ -1,7 +1,7 @@
 'use strict';
 /* Salons personnalisés : décor, règlement, porte d'entrée, galerie, page libre. */
 const FONTS = ['', 'instru', 'nunito', 'atkinson', 'lora', 'mono'], FX = ['', 'neige', 'etoiles', 'bulles', 'pluie', 'lucioles', 'braises', 'petales'];
-const TYPES = ['voice', 'forum', 'board', 'rules', 'door', 'gallery', 'page'], WRITE = ['text', 'thread', 'gallery'];
+const TYPES = ['voice', 'forum', 'board', 'rules', 'door', 'gallery', 'page', 'web'], WRITE = ['text', 'thread', 'gallery'];
 const hex = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : ''), int = (v, a, b, z) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : z; };
 module.exports = (x) => {
   const { fail, str, own, ownFile, need, can, rank, id, audit, pushSpace, access, limited, SAFE } = x;
@@ -25,6 +25,7 @@ module.exports = (x) => {
       if (d.intro !== undefined) c.intro = str(d.intro || '', 1000, 'Texte');
       if (c.type === 'rules' && d.rules !== undefined) c.rules = (Array.isArray(d.rules) ? d.rules : []).map((r) => str(r, 400, 'Règle')).filter(Boolean).slice(0, 40);
       if (c.type === 'page' && d.blocks !== undefined) c.blocks = blocks(d.blocks, c.blocks, uid);
+      if (c.type === 'web' && d.sites !== undefined) { const l = (Array.isArray(d.sites) ? d.sites : []).slice(0, 8).map((y) => { let u = str(y?.u || '', 500, 'Adresse'); if (u && !/^[a-z]+:/i.test(u)) u = 'https://' + u; if (!/^https?:\/\/[^\s"'<>\\]+\.[^\s"'<>\\]+$/i.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(u)) fail('Adresse invalide. Exemple : https://exemple.fr/vote'); return { t: str(y?.t || '', 40, 'Nom'), u }; }); if (!l.length) fail("Ajoute l'adresse d'un site."); c.sites = l; }
       if (['rules', 'door'].includes(c.type) && d.gate !== undefined) c.gate = gate(s, uid, d.gate, c.gate);
     },
     /* Ferme les salons ouverts à tous : il faudra passer la porte pour les voir. */

@@ -7,6 +7,8 @@ const { createServer } = require('./server');
 const lan = require('./lan');
 let accounts = null;
 let updates = null, updater = null;
+const games = require('./games');
+let stopGames = null, gameNow = '', gamePref = { on: false, extra: [], hide: [] }, openApps = [];
 
 if (process.env.PALABRE_DATA) app.setPath('userData', process.env.PALABRE_DATA);
 app.setAppUserModelId('app.palabre.desktop');
@@ -45,7 +47,7 @@ function makeWindow(partition) {
   const w = new BrowserWindow({
     width: 1280, height: 800, minWidth: 940, minHeight: 600, show: false, title: 'Palabre', icon: ICON,
     backgroundColor: '#10201f', titleBarStyle: 'hidden', titleBarOverlay: { color: '#0b1716', symbolColor: '#dfe9e4', height: 45 },
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, partition, backgroundThrottling: false, spellcheck: true },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: true, partition, backgroundThrottling: false, spellcheck: true },
   });
   const ses = w.webContents.session;
   try { ses.setSpellCheckerLanguages(['fr']); } catch { /* indisponible */ }
@@ -90,7 +92,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', openMain);
   app.whenReady().then(async () => {
-    loadPrefs(); accounts = require('./accounts')(path.join(app.getPath('userData'), 'comptes')); Menu.setApplicationMenu(null);
+    loadPrefs(); require('./web')((t) => { for (const w of [win, second]) w?.webContents.send('say', t); }); accounts = require('./accounts')(path.join(app.getPath('userData'), 'comptes')); Menu.setApplicationMenu(null);
     try {
       tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
       tray.setToolTip('Palabre');
@@ -113,7 +115,7 @@ else {
     }
   });
   app.on('window-all-closed', () => app.quit());
-  app.on('before-quit', () => { quitting = true; try { hosted?.flush(); } catch (e) { console.error(e); } });
+  app.on('before-quit', () => { quitting = true; stopGames?.(); try { hosted?.flush(); } catch (e) { console.error(e); } });
 }
 
 const handle = (ch, fn) => ipcMain.handle(ch, (e, d) => {
@@ -132,6 +134,17 @@ acct('hosts', (d, _w, wc) => accounts.hosts(wc.id, d));
 acct('password', (d, w, wc) => accounts.password(wc.id, slotOf(w), d));
 acct('export', async (_d, w, wc) => { const f = accounts.file(wc.id); const r = await dialog.showSaveDialog(w, { title: 'Sauvegarder mon compte', defaultPath: `compte-${f.name}.palabre`, filters: [{ name: 'Compte Palabre', extensions: ['palabre'] }] }); if (r.canceled) return false; fs.copyFileSync(f.path, r.filePath); return true; });
 acct('import', async (_d, w) => { const r = await dialog.showOpenDialog(w, { title: 'Importer un compte', properties: ['openFile'], filters: [{ name: 'Compte Palabre', extensions: ['palabre'] }] }); return r.canceled ? null : accounts.import(r.filePaths[0]); });
+/* Jeu en cours */
+async function onApps(l) {
+  openApps = (Array.isArray(l) ? l : []).map((w) => ({ exe: path.win32.basename(String(w.p || '')).replace(/\.exe$/i, '').toLowerCase(), t: String(w.t || '').slice(0, 80) })).filter((w) => w.exe && w.exe !== 'palabre'); const g = games.match(l, gamePref.extra, gamePref.hide), k = g ? g.exe + g.name : ''; if (k === gameNow) return; gameNow = k;
+  let icon = ''; if (g) try { const i = await app.getFileIcon(g.path, { size: 'large' }); if (!i.isEmpty()) icon = i.toDataURL(); } catch { /* sans logo */ } if (gameNow === k) win?.webContents.send('game', g ? { name: g.name, exe: g.exe, icon } : null);
+}
+handle('games', (d) => {
+  const ex = (l) => (Array.isArray(l) ? l : []).slice(0, 100); gamePref = { on: !!d?.on, extra: ex(d?.extra).map((e) => ({ exe: String(e.exe).toLowerCase(), name: String(e.name).slice(0, 60) })), hide: ex(d?.hide).map(String) };
+  stopGames?.(); stopGames = null; gameNow = '?'; if (gamePref.on) { const f = !app.isPackaged && process.env.PALABRE_DATA ? path.join(process.env.PALABRE_DATA, 'apps.json') : null; stopGames = games.watch(onApps, f ? { fake: () => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return []; } } } : {}); } else win?.webContents.send('game', null);
+});
+handle('apps', () => openApps);
+handle('external', (u) => { if (/^https?:\/\//i.test(u)) shell.openExternal(u); });
 handle('update.check', async () => { await updates?.check(); return info(); });
 handle('update.install', () => { if (updates?.state().step !== 'ready') return false; quitting = true; try { hosted?.flush(); } catch (e) { console.error(e); } updater.quitAndInstall(true, true); return true; });
 handle('lan', () => {

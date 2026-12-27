@@ -9,5 +9,7 @@ const { _electron } = require('playwright-core'), fs = require('fs'), os = requi
   await a.fill('[data-form=signup] [name=name]', 'Essai'); await a.fill('[name=password]', 'motdepasse1'); await a.fill('[name=again]', 'motdepasse1'); await a.click('.b.go');
   await a.click('#rail [data-act=addSpace]'); await a.click('[data-act=mkSpace]'); await a.click('.modal .go'); await a.fill('#box', 'Bonjour'); await a.press('#box', 'Enter'); await a.waitForSelector('.tx:has-text("Bonjour")');
   await a.evaluate(() => settings('serveur')); if (/fenêtre de test/i.test(await a.textContent('.modal'))) throw new Error('Outil de test visible.');
+  // Sur Windows : la liste des fenêtres sert à reconnaître les jeux. Simple information, ne bloque pas la publication.
+  if (process.platform === 'win32') { await a.evaluate(() => desk.games({ on: true })); let l = []; for (let i = 0; i < 20 && !l.length; i++) { await a.waitForTimeout(1500); l = await a.evaluate(() => desk.apps()); } console.log(l.length ? 'ok  fenêtres vues pour la détection des jeux : ' + l.length : 'info  aucune fenêtre vue pour la détection des jeux'); }
   if (errs.length) throw new Error(errs.join('\n')); console.log('ok  démarrage, compte, serveur, message (version ' + (await a.evaluate(() => S.info.version)) + ')'); app.process().kill(); process.exit(0);
 })().catch((e) => { console.error('ÉCHEC', e.message); process.exit(1); });

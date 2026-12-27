@@ -1,6 +1,6 @@
 'use strict';
 /* État de l'application et rendu des grandes zones. */
-const S = { acct: null, me: null, users: new Map(), friends: {}, spaces: [], dms: [], unread: {}, voice: {}, msgs: {}, typing: {}, at: { space: 'dm', chan: null }, last: {}, info: {}, members: store.get('presents', false), folded: new Set(store.get('folded', [])), drafts: {}, notif: store.get('notif', {}), ftab: 'online' };
+const S = { acct: null, me: null, users: new Map(), friends: {}, spaces: [], dms: [], unread: {}, voice: {}, vsince: {}, msgs: {}, typing: {}, at: { space: 'dm', chan: null }, last: {}, info: {}, members: store.get('presents', false), folded: new Set(store.get('folded', [])), drafts: {}, notif: store.get('notif', {}), ftab: 'online' };
 const A = {}; // actions des clics
 const F = {}; // envois de formulaires
 const PERM = {
@@ -10,7 +10,7 @@ const PERM = {
   invite: ['Inviter', "Créer des codes d'invitation"], everyone: ['Mentionner @tous', 'Prévenir tout le salon et tous les rôles'], send: ['Écrire', 'Envoyer des messages et créer des fils'], files: ['Joindre des fichiers', 'Images, vidéos, documents'], voice: ['Parler en vocal', 'Rejoindre les salons vocaux'],
 };
 const STATUS = { online: 'En ligne', idle: 'Absent', dnd: 'Ne pas déranger', invisible: 'Invisible', offline: 'Hors ligne' };
-const KIND = { text: 'message-square', voice: 'audio-lines', forum: 'messages-square', thread: 'corner-down-right', board: 'square-kanban', rules: 'scroll-text', door: 'door-closed', gallery: 'images', page: 'newspaper' };
+const KIND = { text: 'message-square', voice: 'audio-lines', forum: 'messages-square', thread: 'corner-down-right', board: 'square-kanban', rules: 'scroll-text', door: 'door-closed', gallery: 'images', page: 'newspaper', web: 'globe' };
 const chIcon = (c, px = 18) => (c.deco?.icon ? `<img class="cimg" src="${esc(Net.file(c.deco.icon, ofChan(c.id)?._h))}" alt="">` : c.emo ? `<span class="cemo">${esc(c.emo)}</span>` : `<span class="cic" ${c.tint ? `style="color:${c.tint}"` : ''}>${ic(c.type === 'text' && c.write.length ? 'megaphone' : KIND[c.type], px)}</span>`);
 
 const U = (id) => S.users.get(id) || (String(id).startsWith('hook-') && { id, name: 'bot', display: 'Bot', color: '#7c8f8a', status: '' }) || { id, name: '?', display: 'Inconnu', color: '#777777', status: 'offline' };
@@ -71,7 +71,7 @@ const draw = {
       if (muted(s)) h += `<p class="note">Tu es muet ici jusqu'au ${when(s.members[S.me.id].until)}.</p>`;
       const ev = s.events.filter((e) => e.at > Date.now() - 72e5).length;
       h += `<div class="qks">${canPanel(s) ? q('panel', 'layout-dashboard', 'Panel') : ''}${can(s, 'invite') ? q('invite', 'user-plus', 'Inviter') : ''}${ev || can(s, 'events') ? q('events', 'calendar', 'Agenda', ev) : ''}${s.roles.some((r) => r.self) ? q('selfRoles', 'sparkles', 'Rôles') : ''}${s.levels.on ? q('board2', 'trophy', 'Niveaux') : ''}</div>`;
-      h += widgets(s);
+      h += gamesSide(s) + widgets(s);
       const cats = new Map(); s.channels.forEach((c) => { if (c.type === 'thread') return; if (!cats.has(c.cat)) cats.set(c.cat, []); cats.get(c.cat).push(c); });
       for (const [cat, list] of cats) {
         const key = s.id + '/' + cat, shut = S.folded.has(key);
@@ -79,7 +79,7 @@ const draw = {
         for (const c of list) {
           const mute = levelOf(c.id) === 'none', un = !mute && S.unread[c.id], on = S.at.chan === c.id; if (shut && !on && !un && !S.voice[c.id]?.length) continue;
           const n = S.voice[c.id]?.length || 0;
-          h += `<div class="chw ${on ? 'on' : ''} ${mute ? 'mu' : ''}"><button class="ch ${un ? 'new' : ''}" data-act="chan" data-ctx="chan" data-id="${c.id}">${chIcon(c)}<span ${c.tint ? `style="color:${c.tint}"` : ''}>${esc(c.name)}</span>${c.roles.length && can(s, 'channels') ? ic('lock', 13) : ''}${c.limit ? `<small>${n}/${c.limit}</small>` : ''}${un ? badge(un) : ''}</button>${can(s, 'channels') ? btn('editChan', 'settings', 'Modifier le salon', `data-id="${c.id}"`, 'ib xs hov') : ''}</div>`;
+          h += `<div class="chw ${on ? 'on' : ''} ${mute ? 'mu' : ''}"><button class="ch ${un ? 'new' : ''}" data-act="chan" data-ctx="chan" data-id="${c.id}">${chIcon(c)}<span ${c.tint ? `style="color:${c.tint}"` : ''}>${esc(c.name)}</span>${c.roles.length && can(s, 'channels') ? ic('lock', 13) : ''}${c.type === 'voice' ? voiceSince(c, s) : ''}${c.limit ? `<small>${n}/${c.limit}</small>` : ''}${un ? badge(un) : ''}</button>${can(s, 'channels') ? btn('editChan', 'settings', 'Modifier le salon', `data-id="${c.id}"`, 'ib xs hov') : ''}</div>`;
           if (c.type === 'voice') h += (S.voice[c.id] || []).map((p) => vrow(p, s)).join('');
           if (c.type === 'text') h += s.channels.filter((t) => t.parent === c.id && (S.at.chan === t.id || S.unread[t.id] || t.at > Date.now() - 2 * 864e5)).map((t) => `<div class="chw sub ${S.at.chan === t.id ? 'on' : ''}"><button class="ch ${S.unread[t.id] ? 'new' : ''}" data-act="chan" data-ctx="chan" data-id="${t.id}">${ic('message-circle', 14)}<span>${esc(t.name)}</span>${S.unread[t.id] ? badge(S.unread[t.id]) : ''}</button></div>`).join('');
         }
@@ -88,7 +88,7 @@ const draw = {
       h += `<div class="chw ${S.at.chan ? '' : 'on'}"><button class="ch" data-act="friends">${ic('users')}<span>Amis</span>${pending() ? `<b class="badge">${pending()}</b>` : ''}</button></div>${row('newDm', 'pencil', 'Nouveau message')}${row('favs', 'bookmark', 'Favoris')}${row('plans', 'alarm-clock', 'Programmés et rappels')}`;
       h += [...S.dms].sort((a, b) => b.last - a.last).map((d) => { const u = U(peerOf(d)), un = S.unread[d.id]; return `<div class="chw ${S.at.chan === d.id ? 'on' : ''}"><button class="ch tall ${un ? 'new' : ''}" data-act="chan" data-ctx="dm" data-id="${d.id}">${dmIcon(d, 34, true)}<span>${esc(dmName(d))}<small>${d.group ? plural(d.users.length, 'membre') : esc(u.custom || STATUS[u.status])}</small></span>${S.voice[d.id]?.length ? ic('phone', 14) : ''}${un ? badge(un, true) : ''}</button></div>`; }).join('') || '<p class="hint">Tes conversations apparaîtront ici.</p>';
     }
-    const el = $('#side'); if (el) el.innerHTML = h; this.me(); this.dock();
+    h += askGames(); const el = $('#side'); if (el) el.innerHTML = h; this.me(); this.dock();
   },
   members() {
     const s = curSpace(), el = $('#mem'), c = chanOf(S.at.chan), g = c?.dm?.group, show = S.members && ((s && ['text', 'thread'].includes(c?.type)) || g);
@@ -98,7 +98,8 @@ const draw = {
     const on = ids.filter((u) => U(u).status !== 'offline'), groups = [], left = new Set(on);
     for (const r of s.roles.filter((x) => x.id !== 'all' && x.hoist).sort((a, b) => b.pos - a.pos)) { const l = [...left].filter((u) => s.members[u].roles.includes(r.id)); l.forEach((u) => left.delete(u)); if (l.length) groups.push([r.name, l]); }
     if (left.size) groups.push(['En ligne', [...left]]); const off = ids.filter((u) => U(u).status === 'offline'); if (off.length) groups.push(['Hors ligne', off]);
-    el.innerHTML = groups.map(([n, l]) => `<h3>${esc(n)} <i>${l.length}</i></h3>` + l.sort((a, b) => nm(s, a).localeCompare(nm(s, b))).map((id) => person(s, id, s.owner === id)).join('')).join('');
+    const pl = playing(s).map(([n, l]) => { const v = l.filter((u) => ids.includes(u)); return v.length ? `<button class="gm2" data-act="whoPlays" data-n="${esc(n)}">${gLogo(U(v.find((i) => U(i).game.icon) || v[0]), 40)}<span><b>${esc(n)}</b><small>${esc(v.map((i) => nm(s, i)).join(', '))}</small></span></button>` : ''; }).join('');
+    el.innerHTML = (pl ? `<h3>En train de jouer</h3>${pl}` : '') + groups.map(([n, l]) => `<h3>${esc(n)} <i>${l.length}</i></h3>` + l.sort((a, b) => nm(s, a).localeCompare(nm(s, b))).map((id) => person(s, id, s.owner === id)).join('')).join('');
   },
   voice() { if (!S.me) return; this.rail(); this.side(); this.stage(); const c = chanOf(S.at.chan); if (c?.type === 'dm') chat.head(); },
   /* Grille du vocal : les vidéos sont conservées d'un rendu à l'autre. */
@@ -125,8 +126,9 @@ const draw = {
       if (t.st) { if (!v) { b.innerHTML = ''; v = document.createElement('video'); v.autoplay = v.playsInline = v.muted = true; v.dataset.act = 'full'; v.title = 'Cliquer pour agrandir'; b.append(v); } if (v.srcObject !== t.st) v.srcObject = t.st; v.classList.toggle('flip', !t.scr && t.p.uid === S.me.id); }
       else b.innerHTML = t.scr ? `<div class="wait">${ic('monitor-up', 34)}<span>${inside ? 'Connexion au partage…' : 'Rejoins le vocal pour voir l’écran'}</span></div>` : av(u, 84);
       const conn = V.peers.get(t.p.uid)?.pc.connectionState, off = t.p.mute || t.p.deaf || t.p.smute;
-      e.lastChild.innerHTML = `${off ? ic(t.p.deaf ? 'headphone-off' : 'mic-off', 14) : ''}<span>${esc(t.scr ? 'Écran de ' + name : name)}</span>${inside && t.p.uid !== S.me.id && conn === 'connecting' ? '<small>connexion…</small>' : conn === 'failed' ? '<small>connexion impossible</small>' : ''}`;
+      e.lastChild.innerHTML = `${off ? ic(t.p.deaf ? 'headphone-off' : 'mic-off', 14) : ''}<span>${esc(t.scr ? 'Écran de ' + name : name)}</span>${t.scr ? '' : `<small>${clock(t.p.at, ofChan(cid)?._h)}</small>${u.game ? gLogo(u, 18) : ''}`}${inside && t.p.uid !== S.me.id && conn === 'connecting' ? '<small>connexion…</small>' : conn === 'failed' ? '<small>connexion impossible</small>' : ''}`;
     });
+    if ($('#vsin')) $('#vsin').innerHTML = voiceSince({ id: cid }, ofChan(cid));
     const j = $('#vbar'), off = V.mute || V.deaf || V.smute; if (j) j.innerHTML = inside
       ? `${btn('mute', off ? 'mic-off' : 'mic', 'Micro', '', 'rb ' + (off ? 'red' : ''))}${btn('deaf', V.deaf ? 'headphone-off' : 'headphones', 'Son', '', 'rb ' + (V.deaf ? 'red' : ''))}${btn('cam', V.cam ? 'video' : 'video-off', 'Caméra', '', 'rb ' + (V.cam ? 'lit' : ''))}${btn('screen', V.screen ? 'monitor-x' : 'monitor-up', "Partage d'écran", '', 'rb ' + (V.screen ? 'lit' : ''))}${btn('board', 'music', 'Boîte à sons', '', 'rb')}${btn('hang', 'phone-off', 'Quitter', '', 'rb hang')}`
       : `<button class="b go" data-act="joinVoice" data-id="${cid}">${ic('phone')} Rejoindre le vocal</button>`;
@@ -135,7 +137,7 @@ const draw = {
   main0() {
     const c = chanOf(S.at.chan), m = $('#main'); chat.cid = null;
     if (!c) { if (S.at.space === 'dm') return this.friends(); m.innerHTML = '<div class="empty"><h2>Aucun salon ici</h2><p>Crée un premier salon depuis le menu du serveur.</p></div>'; return; }
-    if (c.type === 'voice') { m.innerHTML = `<div class="mhead">${chIcon(c)}<h1>${esc(c.name)}</h1><span class="topic">${esc(c.topic)}</span></div><div id="stage" data-chan="${c.id}"></div><div id="vbar"></div>`; this.stage(); return; }
+    if (c.type === 'voice') { m.innerHTML = `<div class="mhead">${chIcon(c)}<h1>${esc(c.name)}</h1><span class="topic">${esc(c.topic)}</span><span id="vsin"></span></div><div id="stage" data-chan="${c.id}"></div><div id="vbar"></div>`; this.stage(); return; }
     if (SALON[c.type]) return SALON[c.type](c);
     if (c.type === 'board') return drawBoard(c);
     if (c.type === 'forum') return this.forum(c);
@@ -147,16 +149,16 @@ const draw = {
   },
   friends() {
     const m = $('#main'), by = (k) => Object.keys(S.friends).filter((u) => S.friends[u] === k), t = S.ftab, fr = by('friend');
-    const row = (id, x) => { const u = U(id); return `<div class="tr" data-ctx="user" data-id="${id}">${av(u, 38, true)}<button class="grow" data-act="profile" data-id="${id}"><b>${esc(u.display)}</b><small>@${esc(u.name)} · ${esc(u.custom || STATUS[u.status])}</small></button>${x}</div>`; };
+    const row = (id, x) => { const u = U(id); return `<div class="tr" data-ctx="user" data-id="${id}">${av(u, 38, true)}<button class="grow" data-act="profile" data-id="${id}"><b>${esc(u.display)}</b><small>@${esc(u.name)} · ${u.game ? 'Joue à ' + esc(u.game.name) : esc(u.custom || STATUS[u.status])}</small></button>${x}</div>`; };
     const talk = (id) => btn('dm', 'message-circle', 'Écrire', `data-id="${id}"`) + btn('callUser', 'phone', 'Appeler', `data-id="${id}"`) + btn('unfriend', 'user-minus', 'Retirer des amis', `data-id="${id}"`);
     const L = { online: fr.filter((u) => U(u).status !== 'offline').map((u) => row(u, talk(u))), all: fr.map((u) => row(u, talk(u))), wait: [...by('in').map((u) => row(u, `<small>Demande reçue</small>${btn('accept', 'check', 'Accepter', `data-id="${u}"`, 'ib lit')}${btn('unfriend', 'x', 'Refuser', `data-id="${u}"`)}`)), ...by('out').map((u) => row(u, `<small>Demande envoyée</small>${btn('unfriend', 'x', 'Annuler', `data-id="${u}"`)}`))], block: by('block').map((u) => row(u, `<button class="b" data-act="unfriend" data-id="${u}">Débloquer</button>`)) }[t];
     const no = { online: ['Personne en ligne', 'Tes amis connectés apparaîtront ici.'], all: ['Pas encore d’amis', 'Ajoute quelqu’un avec son pseudo, juste au-dessus.'], wait: ['Aucune demande en attente', ''], block: ['Personne n’est bloqué', ''] }[t], keep = $('#fadd input')?.value || '';
     m.innerHTML = `<div class="mhead">${ic('users')}<h1>Amis</h1><nav class="ftabs">${[['online', 'En ligne'], ['all', 'Tous'], ['wait', 'En attente'], ['block', 'Bloqués']].map(([k, n]) => `<button class="${k === t ? 'on' : ''}" data-act="ftab" data-id="${k}">${n}${k === 'wait' && pending() ? ` <b class="badge">${pending()}</b>` : ''}</button>`).join('')}</nav></div><div class="msgs fl2"><form data-form="friend" id="fadd"><label class="grow">Ajouter un ami<input name="name" placeholder="Son pseudo, par exemple nadia" autocomplete="off" required value="${esc(keep)}"></label><button class="b go">Envoyer la demande</button></form><p class="soft">La personne doit avoir un compte sur un serveur où tu es aussi.</p>${L.length ? `<div class="table">${L.join('')}</div>` : `<div class="empty"><h2>${no[0]}</h2><p>${no[1]}</p></div>`}</div>`;
   },
 };
-const person = (s, id, crown) => { const u = U(id), col = nameColor(s, id); return `<button class="person ${u.status === 'offline' ? 'off' : ''}" data-act="profile" data-ctx="user" data-id="${id}">${av(u, 32, true)}<span>${col ? `<i class="rd" style="background:${col}"></i>` : ''}${fancy(u, nm(s, id))}${s ? rolesOf(s, id).filter((r) => r.emo).map((r) => ` <span title="${esc(r.name)}">${esc(r.emo)}</span>`).join('') : ''}${crown ? ic('crown', 13) : ''}${s && muted(s, id) ? ic('timer', 13) : ''}<small>${esc([u.semo, u.custom].filter(Boolean).join(' '))}</small></span></button>`; };
+const person = (s, id, crown) => { const u = U(id), col = nameColor(s, id); return `<button class="person ${u.status === 'offline' ? 'off' : ''}" data-act="profile" data-ctx="user" data-id="${id}">${av(u, 32, true)}<span>${col ? `<i class="rd" style="background:${col}"></i>` : ''}${fancy(u, nm(s, id))}${s ? rolesOf(s, id).filter((r) => r.emo).map((r) => ` <span title="${esc(r.name)}">${esc(r.emo)}</span>`).join('') : ''}${crown ? ic('crown', 13) : ''}${s && muted(s, id) ? ic('timer', 13) : ''}<small>${gLine(u) || esc([u.semo, u.custom].filter(Boolean).join(' '))}</small></span></button>`; };
 function vrow(p, s) {
-  return `<button class="vr" data-act="profile" data-ctx="voice" data-id="${p.uid}">${av(U(p.uid), 24)}<span>${esc(nm(s, p.uid))}</span>${p.screen ? '<em>ÉCRAN</em>' : ''}${p.cam ? ic('video', 14) : ''}${p.deaf ? ic('headphone-off', 14) : p.mute || p.smute ? ic('mic-off', 14) : ''}</button>`;
+  return `<button class="vr" data-act="profile" data-ctx="voice" data-id="${p.uid}">${av(U(p.uid), 24)}<span>${esc(nm(s, p.uid))}</span>${U(p.uid).game ? gLogo(U(p.uid), 16) : ''}<small>${clock(p.at, s?._h)}</small>${p.screen ? '<em>ÉCRAN</em>' : ''}${p.cam ? ic('video', 14) : ''}${p.deaf ? ic('headphone-off', 14) : p.mute || p.smute ? ic('mic-off', 14) : ''}</button>`;
 }
 function go(space, chan) {
   chat.keepDraft(); closePop();

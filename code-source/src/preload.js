@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld('desk', {
   info: call('info'),
   host: call('host'),
   lan: call('lan'),
+  games: call('games'), apps: call('apps'), external: call('external'),
+  onGame: (fn) => { ipcRenderer.on('game', (_e, g) => fn(g)); }, onSay: (fn) => { ipcRenderer.on('say', (_e, t) => fn(t)); },
   checkUpdate: call('update.check'),
   installUpdate: call('update.install'),
   onUpdate: (fn) => { ipcRenderer.on('update', (_e, st) => fn(st)); },

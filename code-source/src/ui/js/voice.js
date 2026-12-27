@@ -22,6 +22,7 @@ const V = {
   },
   leave(silent) { if (!this.chan) return; Net.fire('voice.leave', { chan: this.chan }); this.drop(); if (!silent) beep(SND.leave); draw.voice(); },
   drop() {
+    sbStop();
     for (const k of [...this.peers.keys()]) this.closePeer(k);
     for (const s of ['mic', 'cam', 'screen']) { this[s]?.getTracks().forEach((t) => { t.onended = null; t.stop(); }); this[s] = null; }
     this.unmeter(S.me?.id); this.copy?.getTracks().forEach((t) => t.stop()); this.copy = null; this.chan = null; this.smute = false;

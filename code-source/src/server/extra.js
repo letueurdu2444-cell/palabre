@@ -72,7 +72,6 @@ module.exports = (x) => {
       if (d.act === 'mute') { l.p.smute = !l.p.smute; pushVoice(l.cid); } else if (d.act === 'kick') { l.m.delete(d.user); toUser(d.user, 'voice.kick', { chan: l.cid }); pushVoice(l.cid); } else if (d.act === 'move') { const c = f.s.channels.find((y) => y.id === d.to && y.type === 'voice') || fail('Salon introuvable.'); if (!seesChan(f.s, c, d.user)) fail("Cette personne n'a pas accès à ce salon."); for (const o of conns.get(d.user) || []) if (o.sid === l.p.sid) x.toConn(o, 'voice.go', { chan: c.id }); } else fail('Action inconnue.');
       audit(f.s, uid, `${{ mute: l.p.smute ? 'a coupé le micro de' : 'a rendu le micro à', kick: 'a déconnecté du vocal', move: 'a déplacé en vocal' }[d.act]} ${label(d.user)}`);
     },
-    'voice.sound'(d, uid, c) { limited(c, 'son', 6, 10000); const l = live(uid); if (!l || l.p.sid !== c.sid) fail('Rejoins un vocal d’abord.'); const n = String(d.n || '').slice(0, 20); for (const u of l.m.keys()) toUser(u, 'sound', { n, by: uid, chan: l.cid }); return null; },
     'automod.set'(d, uid) { const s = space(d.space); need(s, uid, 'space'); s.mod = { words: (Array.isArray(d.words) ? d.words : []).map((w) => str(w, 40, 'Mot').toLowerCase()).filter(Boolean).slice(0, 200), links: !!d.links, ments: Math.max(0, Math.min(50, Math.floor(Number(d.ments) || 0))) }; audit(s, uid, "a modifié l'AutoMod"); pushSpace(s); },
 
     /* Emojis, stickers, images du serveur */
