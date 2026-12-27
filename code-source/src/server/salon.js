@@ -21,6 +21,7 @@ module.exports = (x) => {
   const api = {
     TYPES, WRITE,
     apply(s, c, d, uid) {
+      if (d.adult !== undefined) c.adult = !!d.adult;
       if (d.deco !== undefined) c.deco = deco(d.deco, c.deco, uid);
       if (d.intro !== undefined) c.intro = str(d.intro || '', 1000, 'Texte');
       if (c.type === 'rules' && d.rules !== undefined) c.rules = (Array.isArray(d.rules) ? d.rules : []).map((r) => str(r, 400, 'Règle')).filter(Boolean).slice(0, 40);

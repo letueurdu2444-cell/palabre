@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, Tray, Menu, shell, session, desktopCapturer, Notification, nativeImage, dialog } = require('electron');
+const { app, net, BrowserWindow, ipcMain, Tray, Menu, shell, session, desktopCapturer, Notification, nativeImage, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -7,7 +7,8 @@ const { createServer } = require('./server');
 const lan = require('./lan');
 let accounts = null;
 let updates = null, updater = null;
-const games = require('./games');
+const games = require('./games'), images = require('./guard/images');
+const TEST = !app.isPackaged && !!process.env.PALABRE_DATA, SITE = require('../package.json').homepage;
 let stopGames = null, gameNow = '', gamePref = { on: false, extra: [], hide: [] }, openApps = [];
 
 if (process.env.PALABRE_DATA) app.setPath('userData', process.env.PALABRE_DATA);
@@ -39,7 +40,7 @@ const info = () => ({ dev: !app.isPackaged, store: !!process.windowsStore, updat
 
 function startHost() {
   if (hosted) return Promise.resolve(hosted);
-  if (!hosting) hosting = createServer({ dataDir: dataDir(), port: prefs.port }).then((s) => { hosted = s; return s; }).finally(() => { hosting = null; });
+  if (!hosting) hosting = createServer({ dataDir: dataDir(), port: prefs.port, scan: (b, t) => images.scan(b, t, TEST), gap: TEST ? 1200 : undefined }).then((s) => { hosted = s; return s; }).finally(() => { hosting = null; });
   return hosting;
 }
 
@@ -80,7 +81,7 @@ function openMain() {
     e.preventDefault(); win.hide();
     if (!prefs.told) { prefs.told = true; savePrefs(); new Notification({ title: 'Palabre reste ouvert', body: "L'appli continue près de l'horloge. Clic droit sur l'icône pour la quitter.", icon: ICON }).show(); }
   });
-  win.on('closed', () => { win = null; if (!quitting) app.quit(); });
+  win.on('closed', () => { win = null; images.close(); if (!quitting) app.quit(); });
 }
 function openSecond() {
   if (second) return second.focus();
@@ -108,6 +109,10 @@ else {
     await startHost().catch((e) => console.error(e));
     lan.answer(() => { const l = hosted?.publicSpaces(); return l?.length ? { id: hosted.id, port: hosted.port, spaces: l } : null; });
     openMain();
+    // Liste commune tenue par l'auteur de Palabre sur le site : comptes bannis de toute l'appli, ou débloqués après une erreur.
+    const file = path.join(app.getPath('userData'), 'protection.json'), ids = (l) => (Array.isArray(l) ? l : []).filter((u) => /^u[a-f0-9]{26}$/.test(u)).slice(0, 20000), put = (l) => hosted?.setList({ bannis: ids(l?.bannis), debloques: ids(l?.debloques) });
+    try { put(JSON.parse(fs.readFileSync(file, 'utf8'))); } catch { /* pas encore de liste */ }
+    const sync = async () => { try { const r = await net.fetch(SITE + 'protection.json', { cache: 'no-cache' }); if (!r.ok) return; const l = await r.json(); put(l); fs.writeFileSync(file, JSON.stringify(l)); } catch { /* hors ligne : on garde la dernière liste */ } }; if (!TEST) { sync(); setInterval(sync, 3 * 3600e3); }
     // Présent seulement dans la version installée, fabriquée par GitHub.
     if (app.isPackaged && process.platform === 'win32' && !process.windowsStore && !process.env.PORTABLE_EXECUTABLE_FILE && fs.existsSync(path.join(process.resourcesPath, 'app-update.yml'))) {
       updater = require('electron-updater').autoUpdater;
@@ -115,6 +120,7 @@ else {
     }
   });
   app.on('window-all-closed', () => app.quit());
+  app.on('will-quit', () => images.close());
   app.on('before-quit', () => { quitting = true; stopGames?.(); try { hosted?.flush(); } catch (e) { console.error(e); } });
 }
 
@@ -129,6 +135,7 @@ acct('create', async (d, w, wc) => { const a = await accounts.create(wc.id, slot
 acct('login', (d, w, wc) => accounts.login(wc.id, slotOf(w), d));
 acct('resume', (_d, w, wc) => accounts.resume(wc.id, slotOf(w)));
 acct('logout', (_d, w, wc) => accounts.logout(wc.id, slotOf(w)));
+acct('birth', (d, _w, wc) => accounts.birth(wc.id, d));
 acct('sign', (d, _w, wc) => accounts.sign(wc.id, d));
 acct('hosts', (d, _w, wc) => accounts.hosts(wc.id, d));
 acct('password', (d, w, wc) => accounts.password(wc.id, slotOf(w), d));

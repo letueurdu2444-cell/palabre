@@ -70,7 +70,7 @@ const draw = {
       if (!s._h.ok) h += `<p class="note">${ic('wifi-off', 16)} Hors ligne. Il reviendra quand son hôte rouvrira Palabre.</p>`;
       if (muted(s)) h += `<p class="note">Tu es muet ici jusqu'au ${when(s.members[S.me.id].until)}.</p>`;
       const ev = s.events.filter((e) => e.at > Date.now() - 72e5).length;
-      h += `<div class="qks">${canPanel(s) ? q('panel', 'layout-dashboard', 'Panel') : ''}${can(s, 'invite') ? q('invite', 'user-plus', 'Inviter') : ''}${ev || can(s, 'events') ? q('events', 'calendar', 'Agenda', ev) : ''}${s.roles.some((r) => r.self) ? q('selfRoles', 'sparkles', 'Rôles') : ''}${s.levels.on ? q('board2', 'trophy', 'Niveaux') : ''}</div>`;
+      h += `<div class="qks">${canPanel(s) ? q('panel', 'layout-dashboard', 'Panel', fresh(s)) : ''}${can(s, 'invite') ? q('invite', 'user-plus', 'Inviter') : ''}${ev || can(s, 'events') ? q('events', 'calendar', 'Agenda', ev) : ''}${s.roles.some((r) => r.self) ? q('selfRoles', 'sparkles', 'Rôles') : ''}${s.levels.on ? q('board2', 'trophy', 'Niveaux') : ''}</div>`;
       h += gamesSide(s) + widgets(s);
       const cats = new Map(); s.channels.forEach((c) => { if (c.type === 'thread') return; if (!cats.has(c.cat)) cats.set(c.cat, []); cats.get(c.cat).push(c); });
       for (const [cat, list] of cats) {

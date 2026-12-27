@@ -1,4 +1,4 @@
-# Palabre 0.9.0
+# Palabre 0.10.0
 
 Messagerie, vocal, caméra et partage d'écran, avec un serveur intégré à l'application.
 
@@ -51,6 +51,7 @@ Sur un serveur neuf, le premier compte connecté entre sans invitation : connect
 - `src/server/extra.js` : amis, groupes, fils, événements, modération, webhooks
 - `src/server/plus.js` : niveaux, commandes, tableaux, rappels, messages programmés, favoris
 - `src/ui/js/profil.js` : profil du serveur
+- `src/server/garde.js`, `src/guard/` et `src/ui/js/garde.js` : âge, avertissements, détection des contenus sexuels (côté serveur). `docs/protection.json` : liste commune, voir plus bas
 - `src/games.js`, `src/web.js` et `src/ui/js/activite.js` : jeux en cours, sites web isolés, temps en vocal
 - `src/server/sons.js` et `src/ui/js/sons.js` : boîte à sons
 - `src/ui/js/look.js` : thèmes, polices, formes, décorations
@@ -69,3 +70,8 @@ Sur un serveur neuf, le premier compte connecté entre sans invitation : connect
 - `src/ui/app.css` : couleurs et mise en page (thèmes en haut du fichier)
 
 Les données sont dans `%APPDATA%\palabre\serveur` (bouton dans Réglages, Serveur).
+
+
+## Bannir ou débloquer quelqu'un sur tous les serveurs
+
+Le bannissement automatique ferme tous les serveurs hébergés sur un même PC. Pour l'étendre à toute l'appli, modifie `docs/protection.json` sur GitHub : mets l'identifiant de la personne (bouton « Copier son identifiant », Panel → Protection) dans `bannis`. Pour corriger une erreur partout, mets-le dans `debloques`. Chaque Palabre relit cette liste toutes les 3 heures. N'y écris jamais d'adresse IP ni de nom : la page est publique.

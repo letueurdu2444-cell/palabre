@@ -25,7 +25,7 @@ class Host {
   }
   async auth(opt = {}) {
     const h = await this.req('auth.hello'); await Net.pin(this, h.server);
-    const r = await this.req('auth.key', { pub: S.acct.pub, sig: await desk.acct('sign', { server: h.server, nonce: h.nonce }), name: S.acct.name, ...opt, local: this.local ? S.info.localKey : undefined });
+    const r = await this.req('auth.key', { pub: S.acct.pub, sig: await desk.acct('sign', { server: h.server, nonce: h.nonce }), name: S.acct.name, minor: S.acct.minor, ...opt, local: this.local ? S.info.localKey : undefined });
     this.id = h.server; this.token = r.token; this.tries = 0; Net.load(this, r.ready); this.ok = true; return r;
   }
   retry() { clearTimeout(this.timer); this.timer = setTimeout(async () => { try { await this.open(); await this.auth(); Net.back(this); } catch { this.shut(); this.tries++; if (Net.hosts.includes(this)) this.retry(); } }, Math.min(15000, 800 * 2 ** this.tries)); }

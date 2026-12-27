@@ -1,7 +1,8 @@
 'use strict';
 /* Salons « Site web » : la page est isolée du reste (session à part, aucun accès à l'appli, au micro ni aux fichiers). */
 const { app, session } = require('electron');
-const OK = /^https?:\/\//i, PART = 'persist:sites';
+const { site } = require('./guard/mots');
+const OK = { test: (u) => /^https?:\/\//i.test(u) && !site(u) }, PART = 'persist:sites';
 module.exports = (tell) => {
   const ses = session.fromPartition(PART); ses.setUserAgent(ses.getUserAgent().replace(/\s(?:palabre|electron)\/\S+/gi, ''));
   ses.setPermissionRequestHandler((_w, p, cb) => cb(p === 'fullscreen')); ses.setPermissionCheckHandler((_w, p) => p === 'fullscreen');

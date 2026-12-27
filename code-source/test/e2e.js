@@ -3,9 +3,9 @@ const openMem = (p) => p.evaluate(() => { if (!S.members) A.members(); });
 const { _electron } = require('playwright-core'), fs = require('fs'), assert = require('assert'), path = require('path');
 const errs = [], shots = path.join(__dirname, 'shots'); fs.mkdirSync(shots, { recursive: true }); const pages = {};
 const launch = (data) => { const env = { ...process.env, PALABRE_DATA: data }; delete env.HTTPS_PROXY; delete env.https_proxy; return _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', '--password-store=basic', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--lang=fr', path.join(__dirname, '..')], env }); };
-const watch = (p, n) => { pages[n] = p; p.setDefaultTimeout(8000); p.on('pageerror', (e) => errs.push(n + ': ' + e.message)); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ERR_CONNECTION_REFUSED/.test(m.text())) errs.push(n + ' console: ' + m.text()); }); };
+const watch = (p, n) => { p.addLocatorHandler(p.locator('[data-act=guardOk]'), (b) => b.click()); pages[n] = p; p.setDefaultTimeout(8000); p.on('pageerror', (e) => errs.push(n + ': ' + e.message)); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ERR_CONNECTION_REFUSED/.test(m.text())) errs.push(n + ' console: ' + m.text()); }); };
 const shot = (p, n) => p.screenshot({ path: path.join(shots, n + '.png') }), ok = (n) => console.log('ok  ' + n), say = async (p, t) => { await p.fill('#box', t); await p.press('#box', 'Enter'); };
-const signup = async (p, n) => { await p.waitForSelector('[data-form=signup]'); await p.fill('[name=name]', n); await p.fill('[name=password]', 'motdepasse1'); await p.fill('[name=again]', 'motdepasse1'); await p.click('.b.go'); await p.waitForSelector('#rail'); };
+const signup = async (p, n) => { await p.waitForSelector('[data-form=signup]'); await p.fill('[name=name]', n); await p.fill('[name=password]', 'motdepasse1'); await p.fill('[name=again]', 'motdepasse1'); await p.fill('[name=birth]', '1995-04-12'); await p.click('.b.go'); await p.waitForSelector('#rail'); };
 const rcl = (p, sel) => p.click(sel, { button: 'right' }), esc = (p) => p.keyboard.press('Escape');
 (async () => {
   const d1 = fs.mkdtempSync('/tmp/pal-'), d2 = fs.mkdtempSync('/tmp/pal-'); let app = await launch(d1), a = await app.firstWindow(); watch(a, 'A');

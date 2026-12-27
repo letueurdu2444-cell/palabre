@@ -84,7 +84,7 @@ module.exports = (x) => {
     'emoji.delete'(d, uid) { const s = space(d.space); need(s, uid, 'emojis'); const e = s.emojis.find((y) => y.id === d.id) || fail('Emoji introuvable.'); s.emojis = s.emojis.filter((y) => y !== e); audit(s, uid, `a supprimé :${e.name}:`); pushSpace(s); },
     'space.images'(d, uid) { const s = space(d.space); need(s, uid, 'space'); for (const k of ['icon', 'banner']) if (d[k] !== undefined) s[k] = d[k] ? image(d[k], uid) : null; pushSpace(s); },
     'space.owner'(d, uid) { const s = space(d.space); if (s.owner !== uid) fail('Seul le propriétaire peut faire ça.'); if (!isMember(s, d.user)) fail('Membre introuvable.'); s.owner = d.user; audit(s, uid, `a donné la propriété à ${label(d.user)}`); pushSpace(s); },
-    discover(_d, uid) { return Object.values(db.spaces).filter((s) => s.public).map((s) => ({ id: s.id, name: s.name, desc: s.desc, color: s.color, icon: s.icon, banner: s.banner, slogan: s.slogan, tags: s.tags, bnr: s.bnr, games: s.games, bpos: s.bpos, c2: s.c2, on: Object.keys(s.members).filter((u) => vUser(u).status !== 'offline').length, n: Object.keys(s.members).length, member: isMember(s, uid) })); },
+    discover(_d, uid) { return Object.values(db.spaces).filter((s) => s.public && (s.safe || !x.minor(uid))).map((s) => ({ adult: !s.safe, id: s.id, name: s.name, desc: s.desc, color: s.color, icon: s.icon, banner: s.banner, slogan: s.slogan, tags: s.tags, bnr: s.bnr, games: s.games, bpos: s.bpos, c2: s.c2, on: Object.keys(s.members).filter((u) => vUser(u).status !== 'offline').length, n: Object.keys(s.members).length, member: isMember(s, uid) })); },
 
     /* Événements */
     'event.create'(d, uid) { const s = space(d.space); need(s, uid, 'events'); const at = Number(d.at); if (!(at > Date.now())) fail('Choisis une date à venir.'); if (s.events.length >= 100) fail('Trop d’événements.'); s.events.push({ id: id(), name: str(d.name, 80, 'Nom', 1), desc: str(d.desc || '', 500), place: str(d.place || '', 80), at, by: uid, going: [uid] }); s.events.sort((a, b) => a.at - b.at); audit(s, uid, `a créé l'événement ${d.name}`); pushSpace(s); },
@@ -101,7 +101,7 @@ module.exports = (x) => {
   const hookHits = new Map();
   function hook(hid, token, body) {
     const h = own(db.hooks, hid); if (!h || h.token.length !== token.length || !crypto.timingSafeEqual(Buffer.from(h.token), Buffer.from(token))) return 404;
-    const f = findChan(h.chan); if (!f) return 404;
+    const f = findChan(h.chan); if (!f) return 404; if (f.s?.safe && x.dirty(`${body.username || ''} ${body.content || ''}`)) return 400;
     const now = Date.now(), l = (hookHits.get(hid) || []).filter((t) => now - t < 60000); if (l.length >= 30) return 429; l.push(now); hookHits.set(hid, l);
     try { post({ chan: h.chan, by: 'hook-' + h.id, as: str(String(body.username || h.name), 32), text: str(body.content, 4000, 'Message', 1), mentions: [] }, f); return 204; } catch { return 400; }
   }

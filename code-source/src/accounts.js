@@ -15,7 +15,9 @@ module.exports = (dir) => {
   const kdf = (pw, salt) => new Promise((ok, ko) => crypto.scrypt(pw, salt, 32, { N: 65536, r: 8, p: 1, maxmem: 128 * 1024 * 1024 }, (e, k) => (e ? ko(e) : ok(k))));
   const seal = async (der, pw) => { const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', await kdf(pw, salt), iv); const data = Buffer.concat([c.update(der), c.final()]); return { salt: salt.toString('base64'), iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), data: data.toString('base64') }; };
   const unseal = async (b, pw) => { const g = (k) => Buffer.from(b[k], 'base64'), d = crypto.createDecipheriv('aes-256-gcm', await kdf(pw, g('salt')), g('iv')); d.setAuthTag(g('tag')); return Buffer.concat([d.update(g('data')), d.final()]); };
-  const view = (a) => ({ name: a.name, pub: a.pub, hosts: a.hosts || [] });
+  const years = (b) => { const d = new Date(b + 'T00:00:00'), n = new Date(); let y = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) y--; return y; };
+  const checkBirth = (b, parent) => { if (!/^\d{4}-\d\d-\d\d$/.test(b || '') || Number.isNaN(+new Date(b)) || years(b) < 3 || years(b) > 120) throw new Error('Indique ta vraie date de naissance.'); if (years(b) < 15 && !parent) throw new Error("Avant 15 ans, il faut l'accord d'un de tes parents."); return b; };
+  const view = (a) => ({ known: !!a.birth, minor: a.birth ? years(a.birth) < 18 : true, name: a.name, pub: a.pub, hosts: a.hosts || [] });
   const checkPw = (p) => { if (typeof p !== 'string' || p.length < 8 || p.length > 200) throw new Error('Mot de passe : 8 caractères minimum.'); };
   const remPath = (slot) => path.join(dir, `session-${slot}.bin`);
   const remember = (slot, f, der) => { if (safeStorage.isEncryptionAvailable()) fs.writeFileSync(remPath(slot), safeStorage.encryptString(JSON.stringify({ f, k: der.toString('base64') }))); };
@@ -24,11 +26,11 @@ module.exports = (dir) => {
   const find = (name) => all().find((x) => x.a.name.toLowerCase() === String(name || '').trim().toLowerCase());
   return {
     list: () => all().map((x) => x.a.name),
-    async create(wc, slot, { name, password, keep }) {
+    async create(wc, slot, { name, password, keep, birth, parent }) {
       name = String(name || '').trim(); if (!/^[A-Za-z0-9_.-]{2,24}$/.test(name) || name.toLowerCase() === 'tous') throw new Error('Pseudo : 2 à 24 lettres sans accent, chiffres, point, tiret ou _.');
-      checkPw(password); if (find(name)) throw new Error('Ce compte existe déjà sur ce PC. Connecte-toi.');
+      checkBirth(birth, parent); checkPw(password); if (find(name)) throw new Error('Ce compte existe déjà sur ce PC. Connecte-toi.');
       const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519'), der = privateKey.export({ format: 'der', type: 'pkcs8' }), pub = publicKey.export({ format: 'der', type: 'spki' });
-      const f = crypto.createHash('sha256').update(pub).digest('hex').slice(0, 24) + '.palabre', a = { v: 1, name, pub: pub.toString('base64'), key: await seal(der, password), hosts: [] };
+      const f = crypto.createHash('sha256').update(pub).digest('hex').slice(0, 24) + '.palabre', a = { v: 1, name, pub: pub.toString('base64'), key: await seal(der, password), birth, hosts: [] };
       write(f, a); use(wc, f, der); if (keep) remember(slot, f, der); return view(a);
     },
     async login(wc, slot, { name, password, keep }) {
@@ -36,11 +38,13 @@ module.exports = (dir) => {
       use(wc, x.f, der); if (keep) remember(slot, x.f, der); return view(x.a);
     },
     resume(wc, slot) { try { const { f, k } = JSON.parse(safeStorage.decryptString(fs.readFileSync(remPath(slot)))); const a = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); use(wc, f, Buffer.from(k, 'base64')); return view(a); } catch { return null; } },
+    /* L'âge se donne une seule fois. */
+    birth(wc, { birth, parent }) { const { f, a } = mine(wc); if (a.birth) throw new Error('Ton âge est déjà enregistré.'); a.birth = checkBirth(birth, parent); write(f, a); return view(a); },
     logout(wc, slot) { open.delete(wc); fs.rmSync(remPath(slot), { force: true }); },
     sign(wc, { server, nonce }) { const { key } = mine(wc); if (!/^[\w-]{8,80}$/.test(server) || !/^[\w-]{20,80}$/.test(nonce)) throw new Error('Demande invalide.'); return crypto.sign(null, Buffer.from(`palabre-connexion\n${server}\n${nonce}`), key).toString('base64'); },
     hosts(wc, list) { const { f, a } = mine(wc); a.hosts = list.slice(0, 100).map((h) => ({ base: String(h.base), id: String(h.id) })); write(f, a); },
     async password(wc, slot, { old, next }) { const { f, a } = mine(wc); let der; try { der = await unseal(a.key, String(old)); } catch { throw new Error('Mot de passe actuel incorrect.'); } checkPw(next); a.key = await seal(der, next); write(f, a); },
     file(wc) { const { f, a } = mine(wc); return { path: path.join(dir, f), name: a.name }; },
-    import(p) { const a = JSON.parse(fs.readFileSync(p, 'utf8')); if (a.v !== 1 || !/^[A-Za-z0-9_.-]{2,24}$/.test(a.name) || !a.pub || !a.key?.data) throw 0; const f = crypto.createHash('sha256').update(Buffer.from(a.pub, 'base64')).digest('hex').slice(0, 24) + '.palabre'; const same = find(a.name); if (same && same.f !== f) throw new Error('Un autre compte porte déjà ce pseudo sur ce PC.'); write(f, { v: 1, name: a.name, pub: a.pub, key: a.key, hosts: Array.isArray(a.hosts) ? a.hosts : [] }); return a.name; },
+    import(p) { const a = JSON.parse(fs.readFileSync(p, 'utf8')); if (a.v !== 1 || !/^[A-Za-z0-9_.-]{2,24}$/.test(a.name) || !a.pub || !a.key?.data) throw 0; const f = crypto.createHash('sha256').update(Buffer.from(a.pub, 'base64')).digest('hex').slice(0, 24) + '.palabre'; const same = find(a.name); if (same && same.f !== f) throw new Error('Un autre compte porte déjà ce pseudo sur ce PC.'); write(f, { v: 1, name: a.name, pub: a.pub, key: a.key, ...(/^\d{4}-\d\d-\d\d$/.test(a.birth || '') ? { birth: a.birth } : {}), hosts: Array.isArray(a.hosts) ? a.hosts : [] }); return a.name; },
   };
 };

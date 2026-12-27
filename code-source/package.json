@@ -1,7 +1,7 @@
 {
   "name": "palabre",
   "productName": "Palabre",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Messagerie, vocal et partage d'écran, avec ton propre serveur intégré",
   "author": "Palabre",
   "private": true,
@@ -77,5 +77,6 @@
     "png-to-ico": "^3.0.2",
     "resedit": "^2.0.3"
   },
-  "license": "SEE LICENSE IN LICENCE.txt"
+  "license": "SEE LICENSE IN LICENCE.txt",
+  "homepage": "https://letueurdu2444-cell.github.io/palabre/"
 }

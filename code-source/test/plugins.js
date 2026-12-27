@@ -1,9 +1,9 @@
 // Plugins, bots et suppression. xvfb-run node test/plugins.js
 const { _electron } = require('playwright-core'), fs = require('fs'), assert = require('assert'), path = require('path');
 const errs = [], shots = path.join(__dirname, 'shots'), P = {}; fs.mkdirSync(shots, { recursive: true });
-const watch = (p, n) => { P[n] = p; p.setDefaultTimeout(7000); p.on('pageerror', (e) => errs.push(n + ': ' + e.message)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && errs.push(n + ' console: ' + m.text())); };
+const watch = (p, n) => { P[n] = p; p.setDefaultTimeout(7000); p.addLocatorHandler(p.locator('[data-act=guardOk]'), (b) => b.click()); p.on('pageerror', (e) => errs.push(n + ': ' + e.message)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && errs.push(n + ' console: ' + m.text())); };
 const shot = (p, n) => p.screenshot({ path: path.join(shots, n + '.png') }), ok = (n) => console.log('ok  ' + n), say = async (p, t) => { await p.fill('#box', t); await p.press('#box', 'Enter'); }, esc = (p) => p.keyboard.press('Escape');
-const signup = async (p, n) => { await p.fill('[data-form=signup] [name=name]', n); await p.fill('[name=password]', 'motdepasse1'); await p.fill('[name=again]', 'motdepasse1'); await p.click('.b.go'); await p.waitForSelector('#rail'); };
+const signup = async (p, n) => { await p.fill('[data-form=signup] [name=name]', n); await p.fill('[name=password]', 'motdepasse1'); await p.fill('[name=again]', 'motdepasse1'); await p.fill('[name=birth]', '1995-04-12'); await p.click('.b.go'); await p.waitForSelector('#rail'); };
 (async () => {
   const env = { ...process.env, PALABRE_DATA: fs.mkdtempSync('/tmp/pal-') }; delete env.HTTPS_PROXY; delete env.https_proxy;
   const app = await _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', '--password-store=basic', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--lang=fr', path.join(__dirname, '..')], env }), a = await app.firstWindow(); watch(a, 'A');
