@@ -17,6 +17,12 @@ GitHub fabrique, vérifie que l'appli démarre sur Windows, publie. Les PC cherc
 Ne renomme pas et ne supprime pas le dépôt : c'est son adresse qui est inscrite dans les applis installées.
 Protège ton compte GitHub (double authentification) : celui qui y entre peut envoyer une mise à jour à tout le monde.
 
+## Le site
+
+Le dossier `docs` est le site. Pour le mettre en ligne : Settings, Pages, Source « Deploy from a branch », branche `main`, dossier `/docs`, Save.
+Il apparaît à `https://TON-PSEUDO.github.io/TON-DEPOT/` et donne toujours la dernière version publiée.
+À chaque version, ajoute une entrée en haut de `docs/nouveautes.json`.
+
 ## Microsoft Store (gratuit, sans avertissement Windows)
 
 1. Crée un compte développeur gratuit : https://storedeveloper.microsoft.com

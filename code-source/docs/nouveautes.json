@@ -1,0 +1,5 @@
+[
+  { "version": "0.4.0", "titre": "Mises à jour automatiques", "points": ["Palabre se met à jour tout seul", "Nouvel installateur, sans droits administrateur"] },
+  { "version": "0.3.0", "titre": "Personnalisation", "points": ["12 thèmes et création de ton propre thème", "Bulles, polices, fond d'écran, profils décorés", "Niveaux, commandes, tableaux de tâches et rappels"] },
+  { "version": "0.2.0", "titre": "Ton compte, tes serveurs", "points": ["Un seul compte pour tous les serveurs", "Amis, groupes, forums, fils, événements et modération"] }
+]
