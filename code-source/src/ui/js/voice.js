@@ -15,6 +15,7 @@ const V = {
     this.chan = chan;
     try { const m = await this.getMic(); if (this.chan !== chan) return m.getTracks().forEach((t) => t.stop()); this.mic = m; this.ear(m); }
     catch { toast('Micro introuvable ou refusé : tu peux écouter, mais pas parler.', 'bad'); }
+    if (this.chan !== chan) return;
     try { await Net.req('voice.join', { chan, mute: this.mute, deaf: this.deaf }); beep(SND.join); this.applyMute(); }
     catch (e) { toast(e.message, 'bad'); this.drop(); }
     this.sync(); draw.voice();

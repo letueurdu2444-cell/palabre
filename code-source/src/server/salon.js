@@ -18,7 +18,7 @@ module.exports = (x) => {
     if (role && role !== old?.role) { need(s, uid, 'roles'); const r = s.roles.find((y) => y.id === role && y.id !== 'all') || fail('Rôle introuvable.'); if (r.pos >= rank(s, uid)) fail('Ce rôle est égal ou supérieur au tien.'); if (r.perms.some((p) => !SAFE.includes(p))) fail('Choisis un rôle sans droits de modération.'); }
     return { label: str(d.label || '', 40, 'Bouton'), role: s.roles.some((y) => y.id === role) ? role : '', code: str(d.code || '', 40, 'Code secret'), style: ['bois', 'arche', 'neon', 'coffre'].includes(d.style) ? d.style : 'bois' };
   }
-  return {
+  const api = {
     TYPES, WRITE,
     apply(s, c, d, uid) {
       if (d.deco !== undefined) c.deco = deco(d.deco, c.deco, uid);
@@ -43,8 +43,9 @@ module.exports = (x) => {
         const m = f.s.members[uid]; if ((m.until || 0) > Date.now()) fail('Tu es muet dans ce serveur pour le moment.');
         if (c.gate.code && String(d.code || '').trim().toLowerCase() !== c.gate.code.toLowerCase()) fail('Ce n’est pas le bon code.');
         const r = f.s.roles.find((y) => y.id === c.gate.role); if (r && !r.perms.some((p) => !SAFE.includes(p)) && !m.roles.includes(r.id)) m.roles.push(r.id);
-        m.passed = [...new Set([...(m.passed || []), c.id])].filter((i) => f.s.channels.some((y) => y.id === i)); pushSpace(f.s);
+        m.passed = [...new Set([...(m.passed || []), c.id])].filter((i) => f.s.channels.some((y) => y.id === i)); pushSpace(f.s); api.onPass?.(f.s, uid, f);
       },
     },
   };
+  return api;
 };

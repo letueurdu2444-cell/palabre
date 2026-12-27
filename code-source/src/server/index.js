@@ -48,7 +48,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   const localKey = secret();
   // Complète les espaces créés avec une version précédente.
   const fix = (s) => {
-    for (const [k, v] of Object.entries({ icon: null, banner: null, emojis: [], events: [], public: false, mod: { words: [], links: false, ments: 0 }, welcome: { on: true, chan: '', text: '' }, levels: { on: true, say: true, gifts: [] }, cmds: [], look: null, bot: 'Assistant' })) s[k] ??= v;
+    for (const [k, v] of Object.entries({ icon: null, banner: null, emojis: [], events: [], public: false, mod: { words: [], links: false, ments: 0 }, welcome: { on: true, chan: '', text: '' }, levels: { on: true, say: true, gifts: [] }, cmds: [], bots: [], widgets: [], packs: {}, look: null, bot: 'Assistant' })) s[k] ??= v;
     for (const c of s.channels) { c.write ??= []; c.slow ??= 0; c.limit ??= 0; }
     for (const x of s.roles) x.hoist ??= x.id !== 'all';
     return s;
@@ -81,6 +81,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   const outrank = (s, by, target) => rank(s, by) > rank(s, target) || fail('Ce membre a un rôle égal ou supérieur au tien.');
   const seesChan = (s, c, uid) => {
     if (c.type === 'thread') { const p = s.channels.find((y) => y.id === c.parent); return !!p && seesChan(s, p, uid); }
+    if (c.only) return isMember(s, uid) && (c.only.includes(uid) || can(s, uid, 'channels') || rolesOf(s, uid).some((r) => c.roles.includes(r.id)));
     return isMember(s, uid) && (!c.roles.length || can(s, uid, 'channels') || rolesOf(s, uid).some((r) => c.roles.includes(r.id)));
   };
   const quiet = (s, uid) => (own(s.members, uid)?.until || 0) > Date.now();
@@ -111,7 +112,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     return { id: u.id, name: u.name, display: u.display, color: u.color, avatar: u.avatar || null, banner: u.banner || null, pron: u.pron || '', since: u.created, bio: u.bio || '', custom: live ? u.custom || '' : '', semo: live ? u.semo || '' : '', until: live ? u.until || 0 : 0, fx: u.fx || {}, links: u.links || [], status: online(uid) && st !== 'invisible' ? st : 'offline' };
   };
   const vSpace = (s, uid) => ({
-    id: s.id, name: s.name, color: s.color, icon: s.icon, banner: s.banner, emojis: s.emojis, events: s.events, public: s.public, welcome: s.welcome, levels: s.levels, cmds: s.cmds, look: s.look, bot: s.bot, mod: can(s, uid, 'space') ? s.mod : null, desc: s.desc || '', owner: s.owner, created: s.created,
+    id: s.id, name: s.name, color: s.color, icon: s.icon, banner: s.banner, emojis: s.emojis, events: s.events, public: s.public, welcome: s.welcome, levels: s.levels, cmds: [...s.cmds, ...bots.cmds(s)], bots: can(s, uid, 'admin') ? s.bots : [], widgets: s.widgets, packs: s.packs, look: s.look, bot: s.bot, mod: can(s, uid, 'space') ? s.mod : null, desc: s.desc || '', owner: s.owner, created: s.created,
     roles: s.roles, members: s.members, channels: s.channels.filter((c) => seesChan(s, c, uid)).map((c) => salon.view(s, c, uid)),
   });
   const vMsg = (m) => {
@@ -142,7 +143,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     for (const uid of Object.keys(s.members)) if (online(uid)) toUser(uid, 'space', { space: vSpace(s, uid), users });
   };
   const audit = (s, by, text) => { s.audit.unshift({ at: Date.now(), by, text }); s.audit.length = Math.min(s.audit.length, 300); };
-  const label = (uid) => db.users[uid]?.display || '?';
+  const label = (uid) => (uid === 'bot' ? 'Bot' : db.users[uid]?.display || '?');
 
   const unread = (uid) => {
     const out = {};
@@ -201,11 +202,13 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       pushSpace(s);
       const first = s.channels.find((c) => c.id === s.welcome.chan && c.type === 'text') || s.channels.find((c) => c.type === 'text' && !c.roles.length);
       if (first && s.welcome.on) post({ chan: first.id, by: uid, text: s.welcome.text, system: 'join' }, { s, c: first });
+      bots.fire(s, 'join', { uid });
       toUser(uid, 'voiceAll', ready(uid).voice);
     }
     return s;
   };
   const dropMember = (s, uid) => {
+    setImmediate(() => own(db.spaces, s.id) && bots.fire(s, 'leave', { uid }));
     delete s.members[uid];
     toUser(uid, 'space.gone', { id: s.id });
     voiceCheck(s); pushSpace(s);
@@ -455,7 +458,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       if (locked) fail(`Le salon privé « ${locked.name} » n'est ouvert qu'à ce rôle. Change ses accès d'abord.`);
       s.roles = s.roles.filter((x) => x !== r); s.roles.forEach((x) => { if (x.pos > r.pos) x.pos--; });
       Object.values(s.members).forEach((m) => { m.roles = m.roles.filter((x) => x !== r.id); });
-      s.levels.gifts = s.levels.gifts.filter((g) => g.role !== r.id); s.channels.forEach((c) => { if (c.gate?.role === r.id) c.gate.role = ''; });
+      s.levels.gifts = s.levels.gifts.filter((g) => g.role !== r.id); s.channels.forEach((c) => { if (c.gate?.role === r.id) c.gate.role = ''; }); s.bots.forEach((b) => b.rules.forEach((y) => { if (y.who === 'role:' + r.id) y.who = 'mods'; y.do.forEach((a) => { if (a.role === r.id) a.role = ''; }); }));
       s.channels.forEach((c) => { c.roles = c.roles.filter((x) => x !== r.id); });
       audit(s, uid, `a supprimé le rôle ${r.name}`); voiceCheck(s); pushSpace(s);
     },
@@ -517,7 +520,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       if (typeof d.reply === 'string' && (db.messages[d.chan] || []).some((x) => x.id === d.reply)) m.reply = d.reply;
       m.mentions = mentionsIn(text, f, uid);
       if (f.s && f.c.slow) slow.set(d.chan + uid, Date.now());
-      const sent = post(m, f); plus.after(sent, f); return { id: sent.id };
+      const sent = post(m, f); plus.after(sent, f); bots.onMessage(sent, f); return { id: sent.id };
     },
     'msg.edit'(d, uid) {
       const { f, m } = getMsg(d, uid); if (m.by !== uid || m.system || m.fwd || m.game) fail('Tu ne peux modifier que tes messages.');
@@ -531,6 +534,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       list.splice(i, 1);
       dropFiles(m);
       toChan(f, 'msg.del', { chan: d.chan, id: m.id });
+      if (f.s) bots.fire(f.s, 'del', { uid: m.by, f, args: m.text.slice(0, 500) });
     },
     'msg.react'(d, uid) {
       const { f, m } = getMsg(d, uid); const e = str(d.emoji, 30, 'Emoji', 1);
@@ -541,6 +545,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       const n = l.includes(uid) ? l.filter((x) => x !== uid) : [...l, uid];
       if (n.length) m.reactions[e] = n; else delete m.reactions[e];
       toChan(f, 'msg.up', vMsg(m));
+      if (f.s) bots.fire(f.s, n.includes(uid) ? 'react' : 'unreact', { uid, m, f, emo: e, count: n.filter((u) => u !== m.by).length });
     },
     'msg.pin'(d, uid) {
       const { f, m } = getMsg(d, uid); if (f.s) need(f.s, uid, 'messages');
@@ -582,6 +587,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       const ring = f.dm && !voice.get(d.chan).size;
       voice.get(d.chan).set(uid, { uid, sid: c.sid, mute: !!d.mute, deaf: !!d.deaf, cam: null, screen: null, smute: !!smute });
       pushVoice(d.chan);
+      if (f.s) setImmediate(() => bots.fire(f.s, 'voice', { uid, f, sid: c.sid }));
       if (ring) f.dm.users.forEach((u) => u !== uid && toUser(u, 'ring', { chan: d.chan, from: uid }));
       return { sid: c.sid };
     },
@@ -629,7 +635,9 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   const more = require('./extra')({ db, fail, str, id, own, vUser, toUser, toConn, toChan, space, can, need, outrank, isMember, audit, label, pushSpace, pushVoice, access, getMsg, post, contacts, ownFile, voice, findChan, seesChan, canWrite, conns, save, vMsg, dropFiles, unread, limited, moderate, removeChan });
   const plus = require('./plus')({ db, fail, str, id, own, toUser, space, need, isMember, audit, pushSpace, access, getMsg, post, canWrite, save, vMsg, rank, moderate, online, findChan, color, seesChan, send: (d, uid) => ops['msg.send'](d, uid, {}) });
   const salon = require('./salon')({ fail, str, own, ownFile, need, can, rank, id, audit, pushSpace, access, limited, SAFE: plus.SAFE });
-  Object.assign(ops, more.ops, plus.ops, salon.ops);
+  const bots = require('./bots')({ db, fail, str, id, own, space, need, can, rank, audit, pushSpace, access, post, limited, save, SAFE: plus.SAFE, isMember, toUser, toConn, conns, voice, removeChan, dropMember, toChan, vMsg, dropFiles, color, ownFile, seesChan, xpLevel: plus.xpLevel, fix, mentionsIn, voiceCheck, salon, emo });
+  plus.onLevel = (s, uid, lvl, f) => bots.fire(s, 'level', { uid, lvl, f }); salon.onPass = (s, uid, f) => bots.fire(s, 'pass', { uid, f });
+  Object.assign(ops, more.ops, plus.ops, salon.ops, bots.ops);
 
   /* ---------- HTTP : fichiers ---------- */
   const INLINE = /^(image\/(png|jpeg|gif|webp|avif)|audio\/[\w.+-]+|video\/(mp4|webm|ogg|quicktime))$/;
@@ -734,7 +742,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       delete db.users[uid].hash; delete db.users[uid].salt; saveNow(); return true;
     },
     flush: saveNow,
-    close() { clearInterval(beat); more.stop(); plus.stop(); saveNow(); for (const ws of wss.clients) ws.terminate(); return new Promise((ok) => server.close(ok)); },
+    close() { clearInterval(beat); more.stop(); plus.stop(); bots.stop(); saveNow(); for (const ws of wss.clients) ws.terminate(); return new Promise((ok) => server.close(ok)); },
   };
 }
 

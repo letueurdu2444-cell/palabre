@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const SAFE = ['invite', 'send', 'files', 'voice'];
 module.exports = (x) => {
   const { db, fail, str, id, own, toUser, space, need, isMember, audit, pushSpace, access, getMsg, post, canWrite, save, vMsg, rank, moderate, online, findChan, color, seesChan } = x;
+  const api = {};
   const levelOf = (xp) => Math.floor(Math.sqrt((xp || 0) / 50));
   const when = (at) => { const t = Number(at); if (!(t > Date.now() + 5000)) fail('Choisis un moment à venir.'); if (t > Date.now() + 366 * 864e5) fail('Un an maximum.'); return t; };
   const board = (d, uid) => { const f = access(d.chan, uid); if (f.c?.type !== 'board') fail('Tableau introuvable.'); if (!canWrite(f.s, f.c, uid)) fail('Tu ne peux pas modifier ce tableau.'); f.c.cards ??= []; return f; };
@@ -54,7 +55,7 @@ module.exports = (x) => {
     if (!s.levels.on || !mem || Date.now() - (last.get(k) || 0) < 30000) return; last.set(k, Date.now());
     const a = levelOf(mem.xp); mem.xp = (mem.xp || 0) + 10 + crypto.randomInt(11); const b = levelOf(mem.xp); if (b <= a) return;
     for (const g of s.levels.gifts) if (g.lvl <= b && !mem.roles.includes(g.role) && s.roles.some((r) => r.id === g.role)) mem.roles.push(g.role);
-    pushSpace(s); if (s.levels.say) post({ chan: m.chan, by: m.by, text: '', system: 'level', lvl: b, mentions: [] }, f);
+    pushSpace(s); api.onLevel?.(s, m.by, b, f); if (s.levels.say) post({ chan: m.chan, by: m.by, text: '', system: 'level', lvl: b, mentions: [] }, f);
   }
   /* « /de 20 » : tiré par le serveur, donc impossible à truquer. */
   function game(text) {
@@ -68,5 +69,5 @@ module.exports = (x) => {
     for (const l of db.later.filter((y) => y.at <= now)) { db.later = db.later.filter((y) => y !== l); save(); try { const f = access(l.chan, l.uid); if (f.s && !canWrite(f.s, f.c, l.uid)) fail(''); x.send({ chan: l.chan, text: l.text }, l.uid); } catch { toUser(l.uid, 'reminder', { text: 'Un message programmé n’a pas pu partir : ' + l.text.slice(0, 80), chan: null }); } }
     for (const r of db.rem.filter((y) => y.at <= now && online(y.uid))) { db.rem = db.rem.filter((y) => y !== r); save(); toUser(r.uid, 'reminder', { text: r.text, chan: r.chan, id: r.msg }); }
   }, 3000);
-  return { ops, after, game, SAFE, stop: () => clearInterval(tick) };
+  return Object.assign(api, { ops, after, game, SAFE, xpLevel: levelOf, stop: () => clearInterval(tick) });
 };
