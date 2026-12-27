@@ -38,7 +38,7 @@ const chat = {
   },
   list(bottom) {
     const b = $('#msgs'), m = S.msgs[this.cid]; if (!b || !m) return; const c = chanOf(this.cid), top = b.scrollTop;
-    let h = m.done ? `<div class="begin"><h2>${esc(c.name)}</h2><p>${c.type === 'dm' ? 'Le début de votre conversation privée.' : 'Le tout début de ce salon.'}</p></div>` : '<p class="hint mid">Remonte pour charger la suite</p>';
+    let h = m.done ? `<div class="begin"><h2>${esc(c.name)}</h2><p>${c.type === 'dm' ? 'Le début de votre conversation privée.' : 'Le tout début de ce salon.'}</p>${c.intro ? `<div class="tx intro">${md(c.intro, S.me.id)}</div>` : ''}</div>` : '<p class="hint mid">Remonte pour charger la suite</p>';
     m.list.forEach((x, i) => { h += this.html(x, m.list[i - 1]); }); b.innerHTML = h;
     if (bottom) { b.scrollTop = b.scrollHeight; $$('img', b).forEach((i) => { if (!i.complete) i.addEventListener('load', () => { if (this.stick) b.scrollTop = b.scrollHeight; }); }); this.stick = true; } else b.scrollTop = top;
   },
@@ -76,6 +76,7 @@ const chat = {
       l.list.push(m);
       if (here) { const b = $('#msgs'); b.insertAdjacentHTML('beforeend', this.html(m, l.list.at(-2))); if (this.stick || mine) { b.scrollTop = b.scrollHeight; $$('img', b.lastElementChild).forEach((i) => { i.onload = () => { b.scrollTop = b.scrollHeight; }; }); } }
     }
+    if (S.at.chan === m.chan && chanOf(m.chan)?.type === 'gallery') SALON.gallery(chanOf(m.chan));
     if (S.typing[m.chan]) { delete S.typing[m.chan][m.by]; this.typing(); }
     const hit = m.mentions?.includes(S.me.id);
     if (!mine && !(here && this.stick && document.hasFocus())) {
@@ -84,8 +85,8 @@ const chat = {
     }
     draw.rail(); draw.side();
   },
-  update(m) { const l = S.msgs[m.chan]; if (!l) return; const i = l.list.findIndex((x) => x.id === m.id); if (i < 0) return; l.list[i] = m; if (S.at.chan === m.chan) { this.list(this.stick); } },
-  remove({ chan, id }) { const l = S.msgs[chan]; if (!l) return; l.list = l.list.filter((x) => x.id !== id); l.list.forEach((x) => { if (x.reply === id) x.replyTo = null; }); if (S.at.chan === chan) this.list(this.stick); if (compose.reply?.id === id || compose.edit?.id === id) this.cancel(); },
+  update(m) { const l = S.msgs[m.chan]; if (!l) return; const i = l.list.findIndex((x) => x.id === m.id); if (i < 0) return; l.list[i] = m; if (S.at.chan === m.chan && chanOf(m.chan)?.type === 'gallery') return SALON.gallery(chanOf(m.chan)); if (S.at.chan === m.chan) { this.list(this.stick); } },
+  remove({ chan, id }) { const l = S.msgs[chan]; if (!l) return; l.list = l.list.filter((x) => x.id !== id); l.list.forEach((x) => { if (x.reply === id) x.replyTo = null; }); if (S.at.chan === chan && chanOf(chan)?.type === 'gallery') SALON.gallery(chanOf(chan)); else if (S.at.chan === chan) this.list(this.stick); if (compose.reply?.id === id || compose.edit?.id === id) this.cancel(); },
   typing() { const z = $('#typing'); if (!z) return; const n = Object.entries(S.typing[this.cid] || {}).filter(([, t]) => t > Date.now()).map(([u]) => nm(curSpace(), u)); z.textContent = !n.length ? '' : n.length > 3 ? 'Plusieurs personnes écrivent…' : n.join(', ') + (n.length > 1 ? ' écrivent…' : ' écrit…'); },
   grow() { const b = $('#box'); if (b) { b.style.height = 'auto'; b.style.height = Math.min(b.scrollHeight, 220) + 'px'; } },
   keepDraft() { const b = $('#box'); if (b && this.cid && !compose.edit) S.drafts[this.cid] = b.value; },

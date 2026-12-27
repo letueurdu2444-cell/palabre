@@ -10,8 +10,8 @@ const PERM = {
   invite: ['Inviter', "Créer des codes d'invitation"], everyone: ['Mentionner @tous', 'Prévenir tout le salon et tous les rôles'], send: ['Écrire', 'Envoyer des messages et créer des fils'], files: ['Joindre des fichiers', 'Images, vidéos, documents'], voice: ['Parler en vocal', 'Rejoindre les salons vocaux'],
 };
 const STATUS = { online: 'En ligne', idle: 'Absent', dnd: 'Ne pas déranger', invisible: 'Invisible', offline: 'Hors ligne' };
-const KIND = { text: 'message-square', voice: 'audio-lines', forum: 'messages-square', thread: 'corner-down-right', board: 'square-kanban' };
-const chIcon = (c, px = 18) => (c.emo ? `<span class="cemo">${esc(c.emo)}</span>` : `<span class="cic" ${c.tint ? `style="color:${c.tint}"` : ''}>${ic(c.type === 'text' && c.write.length ? 'megaphone' : KIND[c.type], px)}</span>`);
+const KIND = { text: 'message-square', voice: 'audio-lines', forum: 'messages-square', thread: 'corner-down-right', board: 'square-kanban', rules: 'scroll-text', door: 'door-closed', gallery: 'images', page: 'newspaper' };
+const chIcon = (c, px = 18) => (c.deco?.icon ? `<img class="cimg" src="${esc(Net.file(c.deco.icon, ofChan(c.id)?._h))}" alt="">` : c.emo ? `<span class="cemo">${esc(c.emo)}</span>` : `<span class="cic" ${c.tint ? `style="color:${c.tint}"` : ''}>${ic(c.type === 'text' && c.write.length ? 'megaphone' : KIND[c.type], px)}</span>`);
 
 const U = (id) => S.users.get(id) || { id, name: '?', display: 'Inconnu', color: '#777777', status: 'offline' };
 const ofChan = (cid) => S.spaces.find((s) => s.channels.some((c) => c.id === cid)) || S.dms.find((d) => d.id === cid) || null;
@@ -77,7 +77,7 @@ const draw = {
         for (const c of list) {
           const mute = levelOf(c.id) === 'none', un = !mute && S.unread[c.id], on = S.at.chan === c.id; if (shut && !on && !un && !S.voice[c.id]?.length) continue;
           const n = S.voice[c.id]?.length || 0;
-          h += `<div class="chw ${on ? 'on' : ''} ${mute ? 'mu' : ''}"><button class="ch ${un ? 'new' : ''}" data-act="chan" data-ctx="chan" data-id="${c.id}">${chIcon(c)}<span ${c.tint ? `style="color:${c.tint}"` : ''}>${esc(c.name)}</span>${c.roles.length ? ic('lock', 13) : ''}${c.limit ? `<small>${n}/${c.limit}</small>` : ''}${un ? badge(un) : ''}</button>${can(s, 'channels') ? btn('editChan', 'settings', 'Modifier le salon', `data-id="${c.id}"`, 'ib xs hov') : ''}</div>`;
+          h += `<div class="chw ${on ? 'on' : ''} ${mute ? 'mu' : ''}"><button class="ch ${un ? 'new' : ''}" data-act="chan" data-ctx="chan" data-id="${c.id}">${chIcon(c)}<span ${c.tint ? `style="color:${c.tint}"` : ''}>${esc(c.name)}</span>${c.roles.length && can(s, 'channels') ? ic('lock', 13) : ''}${c.limit ? `<small>${n}/${c.limit}</small>` : ''}${un ? badge(un) : ''}</button>${can(s, 'channels') ? btn('editChan', 'settings', 'Modifier le salon', `data-id="${c.id}"`, 'ib xs hov') : ''}</div>`;
           if (c.type === 'voice') h += (S.voice[c.id] || []).map((p) => vrow(p, s)).join('');
           if (c.type === 'text') h += s.channels.filter((t) => t.parent === c.id && (S.at.chan === t.id || S.unread[t.id] || t.at > Date.now() - 2 * 864e5)).map((t) => `<div class="chw sub ${S.at.chan === t.id ? 'on' : ''}"><button class="ch ${S.unread[t.id] ? 'new' : ''}" data-act="chan" data-ctx="chan" data-id="${t.id}">${ic('message-circle', 14)}<span>${esc(t.name)}</span>${S.unread[t.id] ? badge(S.unread[t.id]) : ''}</button></div>`).join('');
         }
@@ -129,17 +129,19 @@ const draw = {
       ? `${btn('mute', off ? 'mic-off' : 'mic', 'Micro', '', 'rb ' + (off ? 'red' : ''))}${btn('deaf', V.deaf ? 'headphone-off' : 'headphones', 'Son', '', 'rb ' + (V.deaf ? 'red' : ''))}${btn('cam', V.cam ? 'video' : 'video-off', 'Caméra', '', 'rb ' + (V.cam ? 'lit' : ''))}${btn('screen', V.screen ? 'monitor-x' : 'monitor-up', "Partage d'écran", '', 'rb ' + (V.screen ? 'lit' : ''))}${btn('board', 'music', 'Boîte à sons', '', 'rb')}${btn('hang', 'phone-off', 'Quitter', '', 'rb hang')}`
       : `<button class="b go" data-act="joinVoice" data-id="${cid}">${ic('phone')} Rejoindre le vocal</button>`;
   },
-  main() {
+  main() { this.main0(); dress(chanOf(S.at.chan)); },
+  main0() {
     const c = chanOf(S.at.chan), m = $('#main'); chat.cid = null;
     if (!c) { if (S.at.space === 'dm') return this.friends(); m.innerHTML = '<div class="empty"><h2>Aucun salon ici</h2><p>Crée un premier salon depuis le menu du serveur.</p></div>'; return; }
-    if (c.type === 'voice') { m.innerHTML = `<div class="mhead">${ic('audio-lines')}<h1>${esc(c.name)}</h1><span class="topic">${esc(c.topic)}</span></div><div id="stage" data-chan="${c.id}"></div><div id="vbar"></div>`; this.stage(); return; }
+    if (c.type === 'voice') { m.innerHTML = `<div class="mhead">${chIcon(c)}<h1>${esc(c.name)}</h1><span class="topic">${esc(c.topic)}</span></div><div id="stage" data-chan="${c.id}"></div><div id="vbar"></div>`; this.stage(); return; }
+    if (SALON[c.type]) return SALON[c.type](c);
     if (c.type === 'board') return drawBoard(c);
     if (c.type === 'forum') return this.forum(c);
     chat.open(c);
   },
   forum(c) {
     const s = curSpace(), l = s.channels.filter((t) => t.parent === c.id).sort((a, b) => b.at - a.at);
-    $('#main').innerHTML = `<div class="mhead">${ic('messages-square')}<h1>${esc(c.name)}</h1><span class="topic">${esc(c.topic)}</span>${canWrite(s, c) ? `<button class="b go" data-act="newPost">${ic('plus', 16)} Nouveau post</button>` : ''}</div><div class="msgs posts">${l.map((t) => `<button class="post" data-act="chan" data-ctx="chan" data-id="${t.id}">${av(U(t.by), 38)}<span><b>${esc(t.name)}</b><small>${esc(nm(s, t.by))} · ${when(t.at)}</small></span>${S.unread[t.id] ? badge(S.unread[t.id]) : ''}${ic('chevron-right')}</button>`).join('') || '<div class="empty"><h2>Aucun post</h2><p>Lance le premier sujet : chaque post a sa propre discussion.</p></div>'}</div>`;
+    $('#main').innerHTML = `<div class="mhead">${chIcon(c)}<h1>${esc(c.name)}</h1><span class="topic">${esc(c.topic)}</span>${canWrite(s, c) ? `<button class="b go" data-act="newPost">${ic('plus', 16)} Nouveau post</button>` : ''}</div><div class="msgs posts">${l.map((t) => `<button class="post" data-act="chan" data-ctx="chan" data-id="${t.id}">${av(U(t.by), 38)}<span><b>${esc(t.name)}</b><small>${esc(nm(s, t.by))} · ${when(t.at)}</small></span>${S.unread[t.id] ? badge(S.unread[t.id]) : ''}${ic('chevron-right')}</button>`).join('') || '<div class="empty"><h2>Aucun post</h2><p>Lance le premier sujet : chaque post a sa propre discussion.</p></div>'}</div>`;
   },
   friends() {
     const m = $('#main'), by = (k) => Object.keys(S.friends).filter((u) => S.friends[u] === k), t = S.ftab, fr = by('friend');
@@ -156,7 +158,7 @@ function vrow(p, s) {
 }
 function go(space, chan) {
   chat.keepDraft(); closePop();
-  if (chan === undefined) { const s = S.spaces.find((x) => x.id === space); chan = S.last[space] && chanOf(S.last[space]) ? S.last[space] : s ? s.channels.find((c) => c.type === 'text')?.id : null; }
+  if (chan === undefined) { const s = S.spaces.find((x) => x.id === space); const shut = s && doorOf(s); chan = shut ? shut.id : S.last[space] && chanOf(S.last[space]) ? S.last[space] : s ? (s.channels.find((c) => c.type === 'text') || s.channels.find((c) => c.type !== 'voice'))?.id : null; }
   S.at = { space, chan: chan || null }; if (chan) S.last[space] = chan;
   store.set('at', S.at); draw.all();
 }

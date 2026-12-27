@@ -36,7 +36,7 @@ function look() {
   SND.msg = (PINGS[L.ping] || PINGS.bulle)[1];
   const c = getComputedStyle(h), o = [c.getPropertyValue('--bar').trim(), c.getPropertyValue('--ink').trim()]; if (o.join() !== shown) { shown = o.join(); desk.overlay({ color: o[0], symbol: o[1] }); }
 }
-const setLook = (k, v) => { store.set('look', { ...store.get('look', {}), [k]: v }); look(); };
+const setLook = (k, v) => { store.set('look', { ...store.get('look', {}), [k]: v }); look(); if (k === 'deco' && $('#main')) dress(chanOf(S.at.chan)); };
 const themeCode = (t) => 'PALABRE-' + btoa(JSON.stringify([t.bg, t.ink, t.accent])).replace(/=+$/, '');
 function readCode(s) { try { const [bg, ink, accent] = JSON.parse(atob(String(s).trim().replace(/^PALABRE-/, ''))); if ([bg, ink, accent].every(hexOk)) return { bg, ink, accent }; } catch { /* code illisible */ } throw new Error("Ce code de thème n'est pas valide."); }
 /* Le fond est réduit avant d'être gardé, pour rester léger. */
@@ -51,7 +51,7 @@ const lookTab = {
     const cur = store.get('theme', 'nuit'), own = store.get('perso', null), L = store.get('look', {}), card = (k, n) => `<button data-act="theme" data-id="${k}" ${['nuit', 'encre', 'jour'].includes(k) ? `data-theme="${k}"` : `style="${css(themeVars(k))}"`} class="${cur === k ? 'on' : ''}"><i><b></b><u></u></i>${n}</button>`;
     return `<h2>Thèmes</h2><div class="themes">${Object.entries(THEMES).map(([k, t]) => card(k, t[0])).join('')}${own ? card('perso', 'Le mien') : ''}</div><button class="b" data-act="mkTheme">${ic('paintbrush', 16)} ${own ? 'Modifier mon thème' : 'Créer mon thème'}</button><h3>Couleur principale</h3><div class="row accs">${ACCENTS.map((c) => `<button class="acc ${store.get('accent', ACCENTS[0]) === c ? 'on' : ''}" data-act="accent" data-c="${c}" style="background:${c}" aria-label="Couleur ${c}"></button>`).join('')}<label class="inl">Autre<input type="color" id="acc" value="${store.get('accent', ACCENTS[0])}"></label></div>
     <h3>Fond de la conversation</h3><div class="row"><button class="b" data-act="wall">${ic('image', 16)} ${L.wall ? "Changer l'image" : 'Choisir une image'}</button>${L.wall ? '<button class="b" data-act="noWall">Retirer</button>' : ''}</div>${L.wall ? `<div class="row two">${range('wallo', 5, 80, L.wallo ?? 25, 'Visibilité')}${range('wallb', 0, 20, L.wallb ?? 0, 'Flou')}</div>` : ''}
-    <label class="sw"><input type="checkbox" data-lk="srv" ${L.srv !== false ? 'checked' : ''}><span>Utiliser le style choisi par chaque serveur<small>Les couleurs changent quand tu entres dans un serveur qui a son propre style</small></span></label>`;
+    <label class="sw"><input type="checkbox" data-lk="deco" ${L.deco !== false ? 'checked' : ''}><span>Afficher les décors des salons<small>Fonds, images et ambiances choisis par chaque serveur</small></span></label><label class="sw"><input type="checkbox" data-lk="srv" ${L.srv !== false ? 'checked' : ''}><span>Utiliser le style choisi par chaque serveur<small>Les couleurs changent quand tu entres dans un serveur qui a son propre style</small></span></label>`;
   },
   forme() {
     const L = store.get('look', {});

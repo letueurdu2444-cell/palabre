@@ -112,7 +112,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   };
   const vSpace = (s, uid) => ({
     id: s.id, name: s.name, color: s.color, icon: s.icon, banner: s.banner, emojis: s.emojis, events: s.events, public: s.public, welcome: s.welcome, levels: s.levels, cmds: s.cmds, look: s.look, bot: s.bot, mod: can(s, uid, 'space') ? s.mod : null, desc: s.desc || '', owner: s.owner, created: s.created,
-    roles: s.roles, members: s.members, channels: s.channels.filter((c) => seesChan(s, c, uid)),
+    roles: s.roles, members: s.members, channels: s.channels.filter((c) => seesChan(s, c, uid)).map((c) => salon.view(s, c, uid)),
   });
   const vMsg = (m) => {
     const o = { ...m };
@@ -155,7 +155,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       }
       if (n) out[cid] = { n, ment };
     };
-    for (const s of Object.values(db.spaces)) if (isMember(s, uid)) s.channels.forEach((c) => ['text', 'thread'].includes(c.type) && seesChan(s, c, uid) && scan(c.id));
+    for (const s of Object.values(db.spaces)) if (isMember(s, uid)) s.channels.forEach((c) => salon.WRITE.includes(c.type) && seesChan(s, c, uid) && scan(c.id));
     for (const d of Object.values(db.dms)) if (d.users.includes(uid)) scan(d.id);
     return out;
   };
@@ -388,8 +388,10 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     'channel.create'(d, uid) {
       const s = space(d.space); need(s, uid, 'channels');
       if (s.channels.filter((c) => c.type !== 'thread').length >= 200) fail('Nombre maximum de salons atteint.');
-      const c = { id: id(), name: str(d.name, 40, 'Nom', 1), type: ['voice', 'forum', 'board'].includes(d.type) ? d.type : 'text', cat: str(d.cat || 'Discussions', 40), topic: str(d.topic || '', 200), roles: cleanRoles(s, d.roles), write: cleanRoles(s, d.write), slow: num(d.slow, 21600), limit: num(d.limit, 99), emo: emo(d.emo), tint: d.tint ? color(d.tint) : '' };
-      s.channels.push(c); audit(s, uid, `a créé le salon ${c.name}`); pushSpace(s); return { id: c.id };
+      const c = { id: id(), name: str(d.name, 40, 'Nom', 1), type: salon.TYPES.includes(d.type) ? d.type : 'text', cat: str(d.cat || 'Discussions', 40), topic: str(d.topic || '', 200), roles: cleanRoles(s, d.roles), write: cleanRoles(s, d.write), slow: num(d.slow, 21600), limit: num(d.limit, 99), emo: emo(d.emo), tint: d.tint ? color(d.tint) : '' };
+      salon.apply(s, c, d, uid); if (c.type === 'door' && !c.gate) c.gate = { label: '', role: '', code: '', style: 'bois' };
+      if (['rules', 'door'].includes(c.type) && d.first !== false) s.channels.unshift(c); else s.channels.push(c);
+      if (c.gate && d.lock) salon.lock(s, c, uid); audit(s, uid, `a créé le salon ${c.name}`); pushSpace(s); return { id: c.id };
     },
     'channel.update'(d, uid) {
       const s = space(d.space); need(s, uid, 'channels');
@@ -402,6 +404,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       if (d.slow !== undefined) c.slow = num(d.slow, 21600);
       if (d.limit !== undefined) c.limit = num(d.limit, 99);
       if (d.emo !== undefined) c.emo = emo(d.emo);
+      salon.apply(s, c, d, uid); if (c.gate && d.lock) salon.lock(s, c, uid);
       if (d.tint !== undefined) c.tint = d.tint ? color(d.tint) : '';
       audit(s, uid, `a modifié le salon ${c.name}`); voiceCheck(s); pushSpace(s);
     },
@@ -452,7 +455,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       if (locked) fail(`Le salon privé « ${locked.name} » n'est ouvert qu'à ce rôle. Change ses accès d'abord.`);
       s.roles = s.roles.filter((x) => x !== r); s.roles.forEach((x) => { if (x.pos > r.pos) x.pos--; });
       Object.values(s.members).forEach((m) => { m.roles = m.roles.filter((x) => x !== r.id); });
-      s.levels.gifts = s.levels.gifts.filter((g) => g.role !== r.id);
+      s.levels.gifts = s.levels.gifts.filter((g) => g.role !== r.id); s.channels.forEach((c) => { if (c.gate?.role === r.id) c.gate.role = ''; });
       s.channels.forEach((c) => { c.roles = c.roles.filter((x) => x !== r.id); });
       audit(s, uid, `a supprimé le rôle ${r.name}`); voiceCheck(s); pushSpace(s);
     },
@@ -490,7 +493,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       const f = access(d.chan, uid);
       if (f.s) {
         if (quiet(f.s, uid)) fail('Tu es muet dans ce serveur pour le moment.');
-        if (!canWrite(f.s, f.c, uid)) fail('Tu ne peux pas écrire ici.'); if (f.c.type === 'forum') fail('Crée un post pour écrire ici.'); if (f.c.type === 'board') fail('Ce salon est un tableau.');
+        if (!canWrite(f.s, f.c, uid)) fail('Tu ne peux pas écrire ici.'); if (f.c.type === 'forum') fail('Crée un post pour écrire ici.'); if (!salon.WRITE.includes(f.c.type)) fail('On ne peut pas écrire de message dans ce type de salon.');
         moderate(f.s, uid, String(d.text || ''));
         const k = d.chan + uid, w = f.c.slow * 1000 - (Date.now() - (slow.get(k) || 0)); if (f.c.slow && w > 0 && !can(f.s, uid, 'messages')) fail(`Mode lent : attends encore ${Math.ceil(w / 1000)} s.`);
       } else if (!f.dm.group) { const o = f.dm.users.find((u) => u !== uid); if (db.friends[o]?.[uid] === 'block' || db.friends[uid]?.[o] === 'block') fail('Impossible d’écrire à cette personne.'); if (db.users[o]?.priv?.dm === false && db.friends[o]?.[uid] !== 'friend') fail('Cette personne accepte seulement les messages de ses amis.'); }
@@ -510,6 +513,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       if (d.fwd) { const { m: o } = getMsg(d.fwd, uid); m.fwd = db.users[o.by]?.display || o.as || '?'; m.text = o.text; m.files = o.files.map((y) => ({ ...y })); if (f.s) { moderate(f.s, uid, m.text); if (m.files.length) need(f.s, uid, 'files'); } }
       if (!m.text && !m.files.length && !poll && !m.sticker) fail('Message vide.');
       if (poll) m.poll = poll;
+      if (f.c?.type === 'gallery' && !m.files.some((y) => y.type.startsWith('image/'))) fail('Ajoute au moins une image dans la galerie.');
       if (typeof d.reply === 'string' && (db.messages[d.chan] || []).some((x) => x.id === d.reply)) m.reply = d.reply;
       m.mentions = mentionsIn(text, f, uid);
       if (f.s && f.c.slow) slow.set(d.chan + uid, Date.now());
@@ -624,7 +628,8 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   const num = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
   const more = require('./extra')({ db, fail, str, id, own, vUser, toUser, toConn, toChan, space, can, need, outrank, isMember, audit, label, pushSpace, pushVoice, access, getMsg, post, contacts, ownFile, voice, findChan, seesChan, canWrite, conns, save, vMsg, dropFiles, unread, limited, moderate, removeChan });
   const plus = require('./plus')({ db, fail, str, id, own, toUser, space, need, isMember, audit, pushSpace, access, getMsg, post, canWrite, save, vMsg, rank, moderate, online, findChan, color, seesChan, send: (d, uid) => ops['msg.send'](d, uid, {}) });
-  Object.assign(ops, more.ops, plus.ops);
+  const salon = require('./salon')({ fail, str, own, ownFile, need, can, rank, id, audit, pushSpace, access, limited, SAFE: plus.SAFE });
+  Object.assign(ops, more.ops, plus.ops, salon.ops);
 
   /* ---------- HTTP : fichiers ---------- */
   const INLINE = /^(image\/(png|jpeg|gif|webp|avif)|audio\/[\w.+-]+|video\/(mp4|webm|ogg|quicktime))$/;
