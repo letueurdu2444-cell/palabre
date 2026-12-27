@@ -1,4 +1,4 @@
-# Palabre 0.7.0
+# Palabre 0.8.0
 
 Messagerie, vocal, caméra et partage d'écran, avec un serveur intégré à l'application.
 
@@ -50,6 +50,7 @@ Sur un serveur neuf, le premier compte connecté entre sans invitation : connect
 - `src/server/index.js` : droits, messages, salons
 - `src/server/extra.js` : amis, groupes, fils, événements, modération, webhooks
 - `src/server/plus.js` : niveaux, commandes, tableaux, rappels, messages programmés, favoris
+- `src/ui/js/profil.js` : profil du serveur
 - `src/ui/js/look.js` : thèmes, polices, formes, décorations
 - `src/ui/js/plus.js` : écrans des fonctions ci-dessus
 - `src/server/bots.js` et `src/ui/js/plugins.js` : plugins, bots, packs et widgets

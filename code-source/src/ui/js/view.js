@@ -34,7 +34,8 @@ function av(u, px = 36, dot = false) {
   const img = u.face?.img ? `<img src="${esc(Net.file(u.face.img, u._h))}" alt="">` : u.face ? esc(u.face.emo) : u.avatar ? `<img src="${esc(Net.file(u.avatar, u._h))}" alt="">` : esc(initials(u.display));
   return `<span class="av ${u.fx?.frame ? 'f-' + u.fx.frame : ''}" data-spk="${u.id}" style="--s:${px}px;background:${u.color};color:${inkOn(u.color)};--c1:${u.color};--c2:${u.fx?.c2 || u.color}">${img}${dot ? `<i class="dot ${u.status}"></i>` : ''}</span>`;
 }
-const sq = (s, px = 48) => `<span class="sq" style="--s:${px}px;background:${s.color};color:${inkOn(s.color)}">${s.icon ? `<img src="${esc(Net.file(s.icon, s._h))}" alt="">` : esc(initials(s.name))}</span>`;
+const sq = (s, px = 48) => (s.frame ? `<span class="av f-${s.frame}" style="--s:${px}px;--c2:${s.c2 || s.color}">${sq0(s, px)}</span>` : sq0(s, px));
+const sq0 = (s, px = 48) => `<span class="sq" style="--s:${px}px;background:${s.color};color:${inkOn(s.color)}">${s.icon ? `<img src="${esc(Net.file(s.icon, s._h))}" alt="">` : esc(initials(s.name))}</span>`;
 const dmIcon = (d, px, dot) => (d.group ? `<span class="av" style="--s:${px}px;background:var(--up)">${ic('users', px / 2)}</span>` : av(U(peerOf(d)), px, dot));
 const countOf = (ids) => ids.reduce((a, i) => { const u = S.unread[i]; if (u && levelOf(i) !== 'none') { a.n += u.n; a.ment += u.ment; } return a; }, { n: 0, ment: 0 });
 const badge = (c, dm) => (c.ment || (dm && c.n) ? `<b class="badge">${dm ? c.n : c.ment}</b>` : c.n ? '<b class="pip"></b>' : '');
@@ -65,7 +66,7 @@ const draw = {
   side() {
     const s = curSpace(), row = (act, icon, t, x = '') => `<button class="ch ${x}" data-act="${act}">${ic(icon)}<span>${t}</span></button>`, q = (act, icon, t, n = 0) => `<button class="qk" data-act="${act}">${ic(icon, 17)}<span>${t}</span>${n ? `<b class="pip"></b>` : ''}</button>`; let h = '';
     if (s) {
-      if (s.banner) h += `<div class="bn" style="background-image:url('${esc(Net.file(s.banner, s._h))}')"></div>`;
+      if (s.banner || s.bnr) h += `<button class="bn" data-act="card" title="Voir le profil du serveur" style="background:linear-gradient(transparent 40%,#0008),${banCss(s, s._h)}"><span>${esc(s.slogan || '')}</span></button>`; else if (s.slogan) h += `<button class="slg0" data-act="card">${esc(s.slogan)}</button>`;
       if (!s._h.ok) h += `<p class="note">${ic('wifi-off', 16)} Hors ligne. Il reviendra quand son hôte rouvrira Palabre.</p>`;
       if (muted(s)) h += `<p class="note">Tu es muet ici jusqu'au ${when(s.members[S.me.id].until)}.</p>`;
       const ev = s.events.filter((e) => e.at > Date.now() - 72e5).length;

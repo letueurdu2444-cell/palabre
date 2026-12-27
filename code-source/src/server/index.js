@@ -48,7 +48,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   const localKey = secret();
   // Complète les espaces créés avec une version précédente.
   const fix = (s) => {
-    for (const [k, v] of Object.entries({ icon: null, banner: null, emojis: [], events: [], public: false, mod: { words: [], links: false, ments: 0 }, welcome: { on: true, chan: '', text: '' }, levels: { on: true, say: true, gifts: [] }, cmds: [], bots: [], widgets: [], packs: {}, look: null, bot: 'Assistant' })) s[k] ??= v;
+    for (const [k, v] of Object.entries({ icon: null, banner: null, emojis: [], events: [], public: false, mod: { words: [], links: false, ments: 0 }, welcome: { on: true, chan: '', text: '' }, levels: { on: true, say: true, gifts: [] }, cmds: [], bots: [], widgets: [], packs: {}, look: null, bot: 'Assistant', slogan: '', tags: [], links: [], frame: '', c2: '', bnr: '', games: [], bpos: 'center' })) s[k] ??= v;
     for (const c of s.channels) { c.write ??= []; c.slow ??= 0; c.limit ??= 0; }
     for (const x of s.roles) x.hoist ??= x.id !== 'all';
     return s;
@@ -112,7 +112,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     return { id: u.id, name: u.name, display: u.display, color: u.color, avatar: u.avatar || null, banner: u.banner || null, pron: u.pron || '', since: u.created, bio: u.bio || '', custom: live ? u.custom || '' : '', semo: live ? u.semo || '' : '', until: live ? u.until || 0 : 0, fx: u.fx || {}, links: u.links || [], status: online(uid) && st !== 'invisible' ? st : 'offline' };
   };
   const vSpace = (s, uid) => ({
-    id: s.id, name: s.name, color: s.color, icon: s.icon, banner: s.banner, emojis: s.emojis, events: s.events, public: s.public, welcome: s.welcome, levels: s.levels, cmds: [...s.cmds, ...bots.cmds(s)], bots: can(s, uid, 'admin') ? s.bots : [], widgets: s.widgets, packs: s.packs, look: s.look, bot: s.bot, mod: can(s, uid, 'space') ? s.mod : null, desc: s.desc || '', owner: s.owner, created: s.created,
+    id: s.id, name: s.name, color: s.color, icon: s.icon, banner: s.banner, slogan: s.slogan, tags: s.tags, links: s.links, frame: s.frame, c2: s.c2, bpos: s.bpos, bnr: s.bnr, games: s.games, emojis: s.emojis, events: s.events, public: s.public, welcome: s.welcome, levels: s.levels, cmds: [...s.cmds, ...bots.cmds(s)], bots: can(s, uid, 'admin') ? s.bots : [], widgets: s.widgets, packs: s.packs, look: s.look, bot: s.bot, mod: can(s, uid, 'space') ? s.mod : null, desc: s.desc || '', owner: s.owner, created: s.created,
     roles: s.roles, members: s.members, channels: s.channels.filter((c) => seesChan(s, c, uid)).map((c) => salon.view(s, c, uid)),
   });
   const vMsg = (m) => {
@@ -349,9 +349,15 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     'space.create'(d, uid) { const s = newSpace(uid, str(d.name, 40, 'Nom', 1), d.color, d.tpl); pushSpace(s); return { id: s.id }; },
     'space.update'(d, uid) {
       const s = space(d.space); need(s, uid, 'space');
+      if (Array.isArray(d.links) && d.links.some((l) => l && !/^https?:\/\/[^\s"'<>]+$/i.test(String(l).trim()))) fail('Un lien doit commencer par https://');
       if (d.name !== undefined) s.name = str(d.name, 40, 'Nom', 1);
       if (d.desc !== undefined) s.desc = str(d.desc, 300, 'Description');
       if (d.color !== undefined) s.color = color(d.color);
+      if (d.slogan !== undefined) s.slogan = str(d.slogan, 80, 'Slogan');
+      if (Array.isArray(d.tags)) s.tags = [...new Set(d.tags.map((t) => str(t, 30, 'Particularité')).filter(Boolean))].slice(0, 5);
+      if (Array.isArray(d.links)) s.links = d.links.map((l) => str(l, 120, 'Lien')).filter(Boolean).slice(0, 4).map((l) => (/^https?:\/\/[^\s"'<>]+$/i.test(l) ? l : fail('Un lien doit commencer par https://')));
+      if (d.frame !== undefined) s.frame = FRAMES.includes(d.frame) ? d.frame : ''; if (d.c2 !== undefined) s.c2 = color(d.c2); if (d.bpos !== undefined) s.bpos = ['top', 'center', 'bottom'].includes(d.bpos) ? d.bpos : 'center';
+      if (d.bnr !== undefined) s.bnr = /^[a-z]{2,12}$/.test(d.bnr) ? d.bnr : ''; if (Array.isArray(d.games)) s.games = [...new Set(d.games.map((t) => str(t, 40, 'Jeu')).filter(Boolean))].slice(0, 3);
       if (d.public !== undefined) s.public = !!d.public;
       if (d.welcome && typeof d.welcome === 'object') s.welcome = { on: !!d.welcome.on, chan: String(d.welcome.chan || ''), text: str(d.welcome.text || '', 300, 'Message') };
       audit(s, uid, "a modifié les réglages du serveur"); pushSpace(s);
