@@ -10,9 +10,9 @@ class Host {
     return new Promise((ok, ko) => {
       let ws; try { ws = new WebSocket(this.base.replace(/^http/, 'ws')); } catch { return ko(new Error('Adresse invalide.')); }
       this.ws = ws; const to = setTimeout(() => ws.close(), 7000); let up = false;
-      ws.onopen = () => { clearTimeout(to); up = true; ok(); };
+      ws.onopen = () => { clearTimeout(to); up = true; if (isRelay(this.base)) { clearInterval(this.beat); this.beat = setInterval(() => (this.ws === ws ? ws.send('ping') : clearInterval(this.beat)), 45000); } ok(); };
       ws.onmessage = (e) => {
-        const m = JSON.parse(e.data);
+        if (e.data === 'pong') return; const m = JSON.parse(e.data);
         if (m.ev) { if (this.ok) try { Net.on[m.ev]?.(m.d, this); } catch (x) { console.error(m.ev, x); } return; }
         const w = this.wait.get(m.id); if (!w) return; this.wait.delete(m.id); if (m.ok) w.ok(m.d); else w.ko(new Error(m.d));
       };
@@ -26,9 +26,10 @@ class Host {
   async auth(opt = {}) {
     const h = await this.req('auth.hello'); await Net.pin(this, h.server);
     const r = await this.req('auth.key', { pub: S.acct.pub, sig: await desk.acct('sign', { server: h.server, nonce: h.nonce }), name: S.acct.name, minor: S.acct.minor, ...opt, local: this.local ? S.info.localKey : undefined });
-    this.id = h.server; this.token = r.token; this.tries = 0; Net.load(this, r.ready); this.ok = true; if (S.acct.club) { const c = await this.req('me.club', { code: S.acct.club }).catch(() => null); if (c && this.local) S.me = { ...S.me, club: true, clubE: c.e, clubB: c.b }; } return r;
+    this.id = h.server; this.relay = r.ready.relay || this.relay || ''; this.token = r.token; this.tries = 0; Net.load(this, r.ready); this.ok = true; if (S.acct.club) { const c = await this.req('me.club', { code: S.acct.club }).catch(() => null); if (c && this.local) S.me = { ...S.me, club: true, clubE: c.e, clubB: c.b }; } return r;
   }
-  retry() { clearTimeout(this.timer); this.timer = setTimeout(async () => { try { await this.open(); await this.auth(); Net.back(this); } catch { this.shut(); this.tries++; if (Net.hosts.includes(this)) this.retry(); } }, Math.min(15000, 800 * 2 ** this.tries)); }
+  /* Par le réseau Palabre, on est prévenu du retour de l'hôte : on l'appelle donc rarement. */
+  retry(ms) { clearTimeout(this.timer); if (this.tries > 2 && this.relay && R.ok && !isRelay(this.base)) this.base = relayOf(this.relay); this.timer = setTimeout(async () => { try { await this.open(); await this.auth(); Net.back(this); } catch { this.shut(); this.tries++; if (Net.hosts.includes(this)) this.retry(); } }, ms ?? (isRelay(this.base) ? Math.min(900000, 1500 * 4 ** this.tries) : Math.min(15000, 800 * 2 ** this.tries))); }
   shut() { clearTimeout(this.timer); const w = this.ws; this.ws = null; this.ok = false; w?.close(); for (const x of this.wait.values()) x.ko(new Error('Connexion fermée.')); this.wait.clear(); }
   req(op, d = {}) { if (this.ws?.readyState !== 1) return Promise.reject(new Error('Ce serveur est hors ligne pour le moment.')); return new Promise((ok, ko) => { const id = ++this.n; this.wait.set(id, { ok, ko }); this.ws.send(JSON.stringify({ id, op, d })); }); }
 }
@@ -46,12 +47,12 @@ const Net = {
     if (!/^[a-f0-9]{8,64}$/.test(id)) throw new Error('Ce serveur est trop ancien. Son hôte doit mettre Palabre à jour.');
     const same = this.hosts.find((x) => x !== h && (x.id === id || x.want === id)); if (!same) { if (h.want && h.want !== id) throw new Error('Ce serveur a changé d’identité.'); return; }
     if (same.ok || same.local) { const e = new Error('déjà connecté'); e.same = same; throw e; }
-    if (!(await ask("L'adresse de ce serveur a changé", `Tu le connaissais à ${same.base.replace(/^https?:\/\//, '')}, il répond maintenant à ${h.base.replace(/^https?:\/\//, '')}. Continue seulement si ton ami confirme avoir changé d'adresse.`, 'Continuer', false))) throw new Error('Connexion annulée.');
+    if (!(isRelay(h.base) && same.relay === hostIdOf(h)) && !(await ask("L'adresse de ce serveur a changé", `Tu le connaissais à ${same.base.replace(/^https?:\/\//, '')}, il répond maintenant à ${h.base.replace(/^https?:\/\//, '')}. Continue seulement si ton ami confirme avoir changé d'adresse.`, 'Continuer', false))) throw new Error('Connexion annulée.');
     this.drop(same);
   },
   async start(acct) {
     this.stop(); S.acct = acct; S.info = await desk.host(); const home = new Host(`http://127.0.0.1:${S.info.port}`, true); this.hosts = [home]; await home.open(); await home.auth();
-    for (const k of acct.hosts) { const h = new Host(k.base); h.want = k.id; this.hosts.push(h); h.open().then(() => h.auth()).then(() => this.back(h)).catch(() => { h.shut(); h.tries = 2; if (this.hosts.includes(h)) h.retry(); }); }
+    for (const k of acct.hosts) { const h = new Host(k.base); h.want = k.id; h.relay = k.relay || ''; this.hosts.push(h); h.open().then(() => h.auth()).then(() => this.back(h)).catch(() => { h.shut(); h.tries = 2; if (this.hosts.includes(h)) h.retry(); }); }
   },
   async join(base, opt) {
     let h = this.hosts.find((x) => x.base === base);
@@ -67,7 +68,7 @@ const Net = {
     for (const k of ['avatar', 'banner']) if (m[k]) try { const b = await (await fetch(this.file(m[k], this.home))).blob(); d[k] = (await this.upload(new File([b], k), null, h)).id; } catch { /* sans image */ }
     await h.req('me.update', d).catch(() => {});
   },
-  save() { desk.acct('hosts', this.hosts.filter((h) => !h.local).map((h) => ({ base: h.base, id: h.id || h.want }))).catch(() => {}); },
+  save() { desk.acct('hosts', this.hosts.filter((h) => !h.local).map((h) => ({ base: h.base, id: h.id || h.want, relay: h.relay }))).catch(() => {}); },
   drop(h) { h.shut(); this.hosts = this.hosts.filter((x) => x !== h); S.spaces = S.spaces.filter((s) => s._h !== h); S.dms = S.dms.filter((d) => d._h !== h); this.save(); },
   stop() { this.hosts.forEach((h) => h.shut()); this.hosts = []; },
   find(d) {

@@ -354,3 +354,6 @@ body{background:var(--bar)}#bar{gap:.5rem;padding-left:.9rem}#root{padding:0}
 .n-cristal{background:linear-gradient(90deg,#4fb6d6,color-mix(in srgb,#b9f0f7 60%,var(--ink)),#4fb6d6);background-clip:text;color:transparent}.n-givre{color:color-mix(in srgb,#8ec5f0 60%,var(--ink));text-shadow:0 0 .5em #8ec5f080}
 .abn.a-geode{background:repeating-conic-gradient(from 12deg at 50% 130%,#5b3bd0 0 14deg,#8a5bf0 0 26deg,#b48bff 0 34deg,#40249a 0 48deg)}.abn.a-glacier{background:linear-gradient(155deg,#e8f8ff 0 22%,#b5def2 22.3% 40%,#7cbcdf 40.3% 62%,#3f86b8 62.3%)}.abn.a-emeraude{background:repeating-conic-gradient(from 30deg at 30% -20%,#0f7a52 0 16deg,#2fb27c 0 27deg,#7fe0b0 0 32deg,#0a5a3c 0 46deg)}.abn.a-grenat{background:repeating-conic-gradient(from 5deg at 70% 120%,#8a1532 0 15deg,#c9405c 0 27deg,#f08a9a 0 32deg,#5d0a20 0 46deg)}
 .crh .seg{flex:none}.crh .seg button{white-space:nowrap}
+
+.warnt{color:var(--am,#f0a63c)}.invl{max-height:230px;overflow-y:auto;margin-top:.7rem}
+.netl .ib{display:inline-grid;vertical-align:middle}

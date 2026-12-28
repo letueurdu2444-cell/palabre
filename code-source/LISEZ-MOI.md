@@ -62,6 +62,8 @@ Sur un serveur neuf, le premier compte connecté entre sans invitation : connect
 - `src/server/salon.js` et `src/ui/js/salon.js` : décors et types de salon (règlement, porte, galerie, page)
 - `src/accounts.js` : comptes chiffrés de ce PC
 - `src/updates.js` et `.github/workflows/publier.yml` : mises à jour automatiques
+- `reseau/` : réseau Palabre (Cloudflare), annuaire des pseudos et passage entre les PC
+- `src/tunnel.js` : liaison entre ce PC et le réseau
 - `src/lan.js` : découverte des serveurs du réseau local
 - `src/ui/js/net.js` : connexions aux différents serveurs
 - `src/main.js` : fenêtre Windows, icône près de l'horloge, hébergement
@@ -98,3 +100,15 @@ Avant de vendre : il faut une activité déclarée (micro-entreprise par exemple
 Ouvre https://letueurdu2444-cell.github.io/palabre/admin.html (ou `Publier.html`, dans le zip), connecte-toi avec ta clé GitHub, puis dépose `Palabre.zip` sans l'extraire. Le panneau vérifie la version, met les fichiers au bon endroit et suit la fabrication jusqu'à la mise en ligne.
 
 La clé GitHub permet de modifier l'appli que tout le monde installe : ne la donne à personne. Si elle a pu être vue, supprime-la sur https://github.com/settings/personal-access-tokens et crées-en une autre.
+
+## Ouvrir le réseau Palabre (une seule fois)
+
+Il permet d'ajouter un ami avec son pseudo, d'inviter par pseudo et de rejoindre avec un code, à travers les box.
+
+1. Publie la version 0.13.0 avec la page « Publier ».
+2. Sur la même page, section « Réseau Palabre », clique sur « Ouvre le réseau sur Cloudflare » et suis les étapes (compte gratuit).
+3. Colle l'adresse en `.workers.dev` obtenue et clique sur « Activer le réseau ».
+
+L'offre gratuite de Cloudflare a une limite par jour. Une fois atteinte, le réseau s'arrête jusqu'au lendemain, sans rien facturer.
+Le réseau enregistre les pseudos, les listes d'amis, les invitations en attente et qui est en ligne. Les messages et les fichiers le traversent sans y être gardés : ils restent sur le PC qui héberge.
+Son adresse est dans `docs/reseau.json` sur GitHub. Ce fichier n'est pas dans le zip, pour qu'une mise à jour ne l'efface pas.

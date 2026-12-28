@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('desk', {
   onGame: (fn) => { ipcRenderer.on('game', (_e, g) => fn(g)); }, onSay: (fn) => { ipcRenderer.on('say', (_e, t) => fn(t)); },
   club: call('club'), createur: (op, d) => ipcRenderer.invoke('createur', { op, d }),
   quetes: call('quetes'), onCristal: (fn) => { ipcRenderer.on('cristal', (_e, d) => fn(d)); },
+  reseau: call('reseau'), reseauOn: call('reseau.on'),
   checkUpdate: call('update.check'),
   installUpdate: call('update.install'),
   onUpdate: (fn) => { ipcRenderer.on('update', (_e, st) => fn(st)); },

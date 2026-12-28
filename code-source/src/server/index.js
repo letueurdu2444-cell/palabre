@@ -35,7 +35,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   fs.mkdirSync(filesDir, { recursive: true });
   const dbPath = path.join(dataDir, 'db.json');
 
-  let db = { users: {}, sessions: {}, spaces: {}, invites: {}, dms: {}, messages: {}, read: {}, files: {}, friends: {}, hooks: {}, server: null, later: [], rem: [], favs: {} };
+  let db = { users: {}, sessions: {}, spaces: {}, invites: {}, dms: {}, messages: {}, read: {}, files: {}, friends: {}, hooks: {}, server: null, later: [], rem: [], favs: {}, expect: {} };
   if (fs.existsSync(dbPath)) {
     try { db = Object.assign(db, JSON.parse(fs.readFileSync(dbPath, 'utf8'))); }
     catch (e) {
@@ -169,7 +169,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     const v = {};
     for (const cid of voice.keys()) { const f = findChan(cid); if (f && audience(f).includes(uid)) v[cid] = vVoice(cid); }
     const fr = more.vFriends(uid);
-    return { server: db.server, now: Date.now(), since: Object.fromEntries(started), me: { ...vUser(uid), ...mine(uid), chosen: db.users[uid].status || 'online', priv: db.users[uid].priv || {} }, friends: fr.map, users: [...new Map([...[...contacts(uid)].map(vUser), ...fr.users].map((u) => [u.id, u])).values()], spaces, dms, unread: unread(uid), voice: v };
+    return { server: db.server, relay, now: Date.now(), since: Object.fromEntries(started), me: { ...vUser(uid), ...mine(uid), chosen: db.users[uid].status || 'online', priv: db.users[uid].priv || {} }, friends: fr.map, users: [...new Map([...[...contacts(uid)].map(vUser), ...fr.users].map((u) => [u.id, u])).values()], spaces, dms, unread: unread(uid), voice: v };
   };
 
   /* ---------- Vocal ---------- */
@@ -314,10 +314,10 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       c.local = d.local === localKey; const uid = uidOf(der); let u = own(db.users, uid), inv = null, open = null;
       if (!u) {
         const local = d.local === localKey;
-        if (d.open) open = openSpace(d.open); else if (d.invite) inv = useInvite(d.invite); else if (!local && Object.keys(db.users).length) fail("Il faut une invitation pour entrer sur ce serveur.");
+        if (d.open) open = openSpace(d.open); else if (d.invite) inv = useInvite(d.invite); else if (!local && Object.keys(db.users).length && !own(db.expect, uid)) fail("Il faut une invitation pour entrer sur ce serveur.");
         const s = open || (inv && db.spaces[inv.space]); if (s && own(s.bans, uid)) fail('Tu es banni de ce serveur.');
         if (s && !s.safe && d.minor) fail('Ce serveur est réservé aux majeurs.');
-        u = addUser(uid, d.name);
+        u = addUser(uid, d.name); if (own(db.expect, uid)) { for (const by of db.expect[uid]) if (own(db.users, by)) { (db.friends[by] ||= {})[uid] = 'friend'; (db.friends[uid] ||= {})[by] = 'friend'; more.pushFriends(by); } delete db.expect[uid]; }
       } else if (d.open) open = openSpace(d.open); else if (d.invite) inv = useInvite(d.invite);
       garde.age(uid, d.minor); const token = session(uid); attach(c, uid); let joined = null;
       if (inv || open) joined = joinSpace(uid, inv, open).id; save();
@@ -389,6 +389,12 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       audit(s, uid, "a quitté le serveur"); dropMember(s, uid);
     },
     'space.join'(d, uid) { return { id: (d.open ? joinSpace(uid, null, openSpace(d.open)) : joinSpace(uid, useInvite(d.code))).id }; },
+
+    /* Amis venus du réseau Palabre : le compte de ce PC autorise la personne à se connecter ici. */
+    'net.friend'(d, uid, c) { if (!c.local) fail('Réservé à ce PC.'); const o = String(d.user); if (!/^u[a-f0-9]{26}$/.test(o) || o === uid) fail('Personne introuvable.'); if (own(db.users, o)) { if (db.friends[uid]?.[o] === 'friend' || db.friends[uid]?.[o] === 'block') return null; (db.friends[uid] ||= {})[o] = 'friend'; (db.friends[o] ||= {})[uid] = 'friend'; more.pushFriends(uid, o); } else { const l = (db.expect[o] ||= []); if (!l.includes(uid)) l.push(uid); } },
+    'net.unfriend'(d, uid, c) { if (!c.local) fail('Réservé à ce PC.'); const o = String(d.user); if (own(db.expect, o)) delete db.expect[o]; if (db.friends[uid]?.[o] === 'friend') { delete db.friends[uid][o]; if (db.friends[o]?.[uid] === 'friend') delete db.friends[o][uid]; more.pushFriends(uid, o); } },
+    'invite.look'(d) { useInvite(d.code); return null; },
+    'invite.drop'(d, uid) { const i = own(db.invites, d.code); if (i && i.by === uid) delete db.invites[d.code]; },
 
     /* Invitations */
     'invite.create'(d, uid) {
@@ -719,10 +725,12 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   }
 
   /* ---------- WebSocket ---------- */
+  /* Adresse réelle, transmise par le tunnel de ce PC (lui seul connaît la clé). */
+  const ipOf = (req) => (req.headers['x-palabre-cle'] === localKey ? String(req.headers['x-palabre-ip'] || '') : req.socket.remoteAddress); let relay = '';
   const wss = new WebSocketServer({ server, maxPayload: 256 * 1024 });
   wss.on('error', () => {});
   wss.on('connection', (ws, req) => {
-    const c = { ws, sid: id(), ip: req.socket.remoteAddress, uid: null, alive: true };
+    const c = { ws, sid: id(), ip: ipOf(req), uid: null, alive: true };
     ws.on('pong', () => { c.alive = true; });
     ws.on('error', () => {});
     ws.palabre = c;
@@ -770,7 +778,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       const fresh = JSON.parse(JSON.stringify(db).replaceAll(`"${u.id}"`, `"${uid}"`)); for (const k of Object.keys(db)) db[k] = fresh[k];
       delete db.users[uid].hash; delete db.users[uid].salt; saveNow(); return true;
     },
-    flush: saveNow, setList: garde.setList, setClub: club.setCfg,
+    setRelay: (r) => { relay = r; }, flush: saveNow, setList: garde.setList, setClub: club.setCfg,
     close() { clearInterval(beat); garde.stop(); more.stop(); plus.stop(); bots.stop(); saveNow(); for (const ws of wss.clients) ws.terminate(); return new Promise((ok) => server.close(ok)); },
   };
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' file:; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com https://*.workers.dev; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' file:; img-src 'self' data:; form-action 'none'; base-uri 'none'">
 <title>Palabre, publier une mise à jour</title>
 <style>
 @font-face{font-family:Brico;src:url(bricolage.woff2);font-weight:200 800;font-display:swap}
@@ -18,7 +18,7 @@ main{display:grid;gap:12px;max-width:980px;margin:0 auto}.p{background:var(--bg)
 header{max-width:980px;margin:0 auto 12px;display:flex;align-items:center;gap:.7rem;background:var(--side);border-radius:24px;padding:.6rem .7rem .6rem 1.1rem;font:700 1.15rem Brico,"Segoe UI",sans-serif}header span{margin-right:auto}
 button,.b{font:650 1rem Instru,"Segoe UI",sans-serif;color:var(--ink);background:var(--up);border:0;border-radius:2rem;padding:.6rem 1.2rem;cursor:pointer;text-decoration:none;display:inline-block}button:hover,.b:hover{filter:brightness(1.12)}.go{background:var(--am);color:#10201f}.big{font:700 1.2rem Brico,"Segoe UI",sans-serif;padding:.9rem 1.8rem}button:disabled{opacity:.5;cursor:not-allowed;filter:none}
 p+p,.gap{margin-top:.7rem}.soft{color:var(--soft)}small{color:var(--soft)}.row{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;margin-top:1rem}
-ol{padding-left:1.3rem;display:grid;gap:.45rem;margin:.9rem 0}input[type=password]{width:100%;font:400 1rem ui-monospace,Consolas,monospace;color:var(--ink);background:var(--side);border:1.5px solid var(--line);border-radius:14px;padding:.75rem .9rem;margin-top:.35rem}label{display:block}.ck{display:flex;gap:.6rem;align-items:start;margin-top:.8rem}.ck input{width:1.15rem;height:1.15rem;margin-top:.2rem;accent-color:var(--am);flex:none}
+ol{padding-left:1.3rem;display:grid;gap:.45rem;margin:.9rem 0}input[type=password],input[type=text]{width:100%;font:400 1rem ui-monospace,Consolas,monospace;color:var(--ink);background:var(--side);border:1.5px solid var(--line);border-radius:14px;padding:.75rem .9rem;margin-top:.35rem}label{display:block}.ck{display:flex;gap:.6rem;align-items:start;margin-top:.8rem}.ck input{width:1.15rem;height:1.15rem;margin-top:.2rem;accent-color:var(--am);flex:none}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.facts div{background:var(--side);border-radius:18px;padding:1rem 1.1rem}.facts b{display:block;font:700 1.7rem Brico,"Segoe UI",sans-serif}
 .drop{display:grid;place-items:center;text-align:center;gap:.5rem;border:2px dashed var(--line);border-radius:22px;padding:2.4rem 1rem;cursor:pointer;background:var(--side)}.drop.on,.drop:hover{border-color:var(--am)}.drop b{font:700 1.3rem Brico,"Segoe UI",sans-serif}.drop input{position:absolute;opacity:0;pointer-events:none}
 .note{background:var(--side);border-left:4px solid var(--am);border-radius:0 16px 16px 0;padding:.9rem 1.1rem;margin-top:1rem}.note.bad{border-color:var(--bad)}.note.ok{border-color:var(--ok)}
@@ -39,6 +39,9 @@ table{width:100%;border-collapse:collapse}td{padding:.55rem .4rem;border-top:1px
     <section class="p" id="pub"><h2>Publier une version</h2><label class="drop" id="drop"><input type="file" id="file" accept=".zip"><b>Dépose Palabre.zip ici</b><span class="soft">ou clique pour le choisir. Pas besoin de l'extraire.</span></label><p class="note bad" id="ferr" role="alert" hidden></p>
       <div id="ready" hidden><h2 class="gap" id="rt"></h2><p id="rs" class="soft"></p><ul id="rn2" class="gap"></ul><div id="rw"></div><label class="ck" id="cl" hidden><input type="checkbox" id="clean"><span>Ranger le dépôt<br><small id="clt"></small></span></label><details><summary>Voir les fichiers modifiés</summary><pre id="rl"></pre></details><div class="row"><button class="go big" id="send">Publier</button><button id="cancel">Annuler</button></div><div class="bar" id="bar" hidden><i></i></div><p id="bt" class="soft gap" role="status"></p></div></section>
     <section class="p" id="follow" hidden><h2 id="ft">Publication en cours</h2><ul class="st" id="steps"></ul><div id="fend" role="status"></div></section>
+    <section class="p" id="net"><h2>Réseau Palabre</h2><p id="ns" class="soft">Vérification…</p><div id="nd" hidden><p class="gap">Le réseau relie tous les Palabre : ajouter un ami avec son pseudo, inviter par pseudo, codes qui marchent partout. Il tourne gratuitement chez Cloudflare, sans carte bancaire. À faire une seule fois :</p>
+      <ol><li><a id="nl" target="_blank" rel="noreferrer">Ouvre le réseau sur Cloudflare</a>. Crée un compte gratuit, connecte GitHub, puis clique sur le bouton de déploiement en bas, sans rien changer.</li><li>À la fin, Cloudflare affiche une adresse qui finit par <b>.workers.dev</b>. Copie-la.</li><li>Colle-la ici.</li></ol>
+      <form id="nf"><label>Adresse du réseau<input type="text" id="nu" required autocomplete="off" spellcheck="false" placeholder="palabre-reseau.ton-nom.workers.dev"></label><div class="row"><button class="go">Activer le réseau</button></div></form></div><p class="note bad" id="ne" role="alert" hidden></p><div class="row" id="nr" hidden><button id="nc">Changer l'adresse</button></div></section>
     <section class="p"><h2>Versions en ligne</h2><table id="rel"></table></section>
   </div>
 </main>
@@ -64,7 +67,7 @@ const fileOf = async (p) => { try { return utf((await gh('/contents/' + p)).cont
 
 /* ---------- Connexion ---------- */
 $('rn').textContent = REPO; $('mk').href = `https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent('Panneau Palabre')}&description=${encodeURIComponent('Publier les mises à jour de Palabre')}&target_name=${OWN}&expires_in=90&contents=write&actions=write`;
-async function enter(k, keep) { KEY = k; REPOINFO = await gh(''); if (!REPOINFO.permissions?.push) throw err("Cette clé peut lire le dépôt, mais pas le modifier. Recrée-la avec le lien ci-dessus."); if (keep != null) { box.del('pal-cle'); box.set('pal-cle', k, keep); } show($('login'), false); show($('app')); show($('out')); await state(); const s = box.get('pal-suivi'); if (s) follow(JSON.parse(s)); }
+async function enter(k, keep) { KEY = k; REPOINFO = await gh(''); if (!REPOINFO.permissions?.push) throw err("Cette clé peut lire le dépôt, mais pas le modifier. Recrée-la avec le lien ci-dessus."); if (keep != null) { box.del('pal-cle'); box.set('pal-cle', k, keep); } show($('login'), false); show($('app')); show($('out')); await state(); net().catch(() => { $('ns').textContent = 'Impossible de vérifier le réseau pour le moment.'; }); const s = box.get('pal-suivi'); if (s) follow(JSON.parse(s)); }
 $('lf').onsubmit = async (e) => { e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; show($('lerr'), false); try { await enter($('key').value.trim(), $('keep').checked); $('key').value = ''; } catch (x) { KEY = ''; $('lerr').textContent = x.message; show($('lerr')); } b.disabled = false; };
 $('out').onclick = () => { box.del('pal-cle'); box.del('pal-suivi'); location.reload(); };
 
@@ -76,6 +79,24 @@ async function state() {
   const w = $('warn'); w.replaceChildren(); if (wrong?.name === 'palabre' && (!on || cmp(wrong.version, on) > 0)) w.append(note(`La version ${wrong.version} a été déposée au mauvais endroit sur GitHub, donc elle n'est pas en ligne. Dépose ton zip ci-dessous pour la publier correctement.`, 'bad')); else if (repo && on && cmp(repo, on) > 0 && run?.status === 'completed') { const b = el('button', 'Relancer la fabrication'); b.onclick = () => relaunch(b); const n = note(`La version ${repo} est sur GitHub, mais n'est pas en ligne.`, 'bad'); n.append(el('br'), b); w.append(n); }
   $('rel').replaceChildren(...(rels.length ? rels.map((r) => { const t = el('tr'), a = el('td'), b = el('td', day(r.published_at)); a.append(link(r.tag_name.replace(/^v/, 'Palabre '), r.html_url)); t.append(a, el('td', r.assets.filter((x) => /\.exe$/.test(x.name)).reduce((n, x) => n + x.download_count, 0) + ' téléchargements'), b); return t; }) : [el('tr', 'Aucune version pour le moment.')]));
 }
+/* ---------- Réseau : son adresse est publiée dans docs/reseau.json, lue par tous les Palabre ---------- */
+const NET = DIR + 'docs/reseau.json', alive = async (u) => { try { const r = await fetch(u + '/sante', { cache: 'no-store' }); return (await r.json()).palabre === 'reseau'; } catch { return false; } };
+async function net() {
+  const [cur, code] = await Promise.all([fileOf(NET), fileOf(DIR + 'reseau/wrangler.jsonc')]), url = cur ? JSON.parse(cur).url : ''; $('nl').href = `https://deploy.workers.cloudflare.com/?url=${encodeURIComponent(`https://github.com/${OWN}/${REPO}/tree/${REPOINFO.default_branch}/${DIR}reseau`)}`; show($('ne'), false);
+  if (!code) { $('ns').textContent = 'Publie d’abord la version 0.13.0 ci-dessus. Le réseau s’active ensuite ici.'; show($('nd'), false); show($('nr'), false); return; }
+  if (!url) { $('ns').textContent = 'Pas encore activé : les demandes d’ami par pseudo ne marchent pas encore.'; show($('nd')); show($('nr'), false); return; }
+  const on = await alive(url); $('ns').textContent = on ? `Le réseau est ouvert : ${url.slice(8)}` : `Le réseau ne répond pas (${url.slice(8)}). Regarde ton compte Cloudflare, ou recommence l’activation.`; show($('nd'), !on); show($('nr'), on);
+}
+$('nc').onclick = () => { show($('nd')); show($('nr'), false); };
+$('nf').onsubmit = async (e) => {
+  e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; show($('ne'), false);
+  try {
+    const m = /^(?:https:\/\/)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.workers\.dev)(?:\/.*)?$/i.exec($('nu').value.trim()); if (!m) throw err('Cette adresse ne finit pas par .workers.dev. Copie celle que Cloudflare affiche après le déploiement.'); const url = 'https://' + m[1].toLowerCase();
+    if (!(await alive(url))) throw err('Cette adresse ne répond pas comme le réseau Palabre. Si tu viens de l’ouvrir, attends une minute et réessaie.');
+    let sha; try { sha = (await gh('/contents/' + NET)).sha; } catch (x) { if (x.status !== 404) throw x; }
+    const c = await post('/contents/' + NET, { message: 'Réseau Palabre', content: btoa(JSON.stringify({ url }) + '\n'), branch: REPOINFO.default_branch, ...(sha ? { sha } : {}) }, 'PUT'); $('nu').value = ''; follow({ sha: c.commit.sha, version: JSON.parse(await fileOf(DIR + 'package.json')).version }); await net();
+  } catch (x) { $('ne').textContent = x.message; show($('ne')); } b.disabled = false;
+};
 async function relaunch(b) { if (b) b.disabled = true; try { const after = (await gh('/actions/runs?per_page=1')).workflow_runs[0]?.id || 0; await post(`/actions/workflows/${FLOW}/dispatches`, { ref: REPOINFO.default_branch }); follow({ after, version: JSON.parse(await fileOf(DIR + 'package.json')).version }); } catch (e) { alert(e.message); if (b) b.disabled = false; } }
 
 /* ---------- Lecture du zip, sans bibliothèque ---------- */
@@ -89,7 +110,7 @@ const sha1 = async (b) => { const h = new TextEncoder().encode(`blob ${b.length}
 const asText = (b) => { if (b.length > 300000) return null; try { const t = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(b); return t.includes('\0') ? null : t; } catch { return null; } };
 const b64 = (b) => new Promise((q) => { const r = new FileReader(); r.onload = () => q(r.result.slice(r.result.indexOf(',') + 1)); r.readAsDataURL(new Blob([b])); });
 /* Fichiers réglés sur GitHub (Club, bannissements) : jamais remplacés ni supprimés par une mise à jour. */
-const KEEP = /^code-source\/docs\/(club|protection)\.json$/, SECRET = /club-createur\.json$|cle-du-club|\.palabre$|(^|\/)\.env/i;
+const KEEP = /^code-source\/docs\/(club|protection|reseau)\.json$/, SECRET = /club-createur\.json$|cle-du-club|\.palabre$|(^|\/)\.env/i;
 async function prepare(f) {
   const z = await unzip(f), mark = z.list.find((x) => /(^|\/)code-source\/package\.json$/.test(x.name)); if (!mark) throw err("Je ne trouve pas le dossier « code-source » dans ce zip. Dépose le fichier Palabre.zip tel que tu l'as reçu.");
   const root = mark.name.slice(0, -'package.json'.length), list = z.list.filter((x) => x.name.startsWith(root) && !/(^|\/)(node_modules|dist|\.git)\//.test(x.name.slice(root.length))), files = [];
@@ -103,7 +124,7 @@ function pick(f) {
   if (!f) return; show($('ferr'), false); show($('ready'), false); $('drop').querySelector('b').textContent = 'Je vérifie le zip…';
   prepare(f).then((p) => {
     plan = p; const on = LAST?.tag_name.slice(1), c = on ? cmp(p.version, on) : 1; if (c < 0) throw err(`Ce zip contient la version ${p.version}, plus ancienne que celle en ligne (${on}). Prends le dernier zip.`); if (!p.flow) throw err('Le fichier .github/workflows/publier.yml manque sur GitHub : sans lui, rien ne peut être fabriqué.');
-    $('rt').textContent = c === 0 ? `Version ${p.version}, déjà en ligne` : `Palabre ${p.version}${p.news ? ' : ' + p.news.titre : ''}`; $('rs').textContent = p.change.length + p.gone.length ? `${p.change.length} fichier${p.change.length > 1 ? 's' : ''} à envoyer${p.gone.length ? `, ${p.gone.length} ancien${p.gone.length > 1 ? 's' : ''} à retirer` : ''}. Tes réglages du Club et des bannissements ne bougent pas.` : 'Tout est déjà sur GitHub.';
+    $('rt').textContent = c === 0 ? `Version ${p.version}, déjà en ligne` : `Palabre ${p.version}${p.news ? ' : ' + p.news.titre : ''}`; $('rs').textContent = p.change.length + p.gone.length ? `${p.change.length} fichier${p.change.length > 1 ? 's' : ''} à envoyer${p.gone.length ? `, ${p.gone.length} ancien${p.gone.length > 1 ? 's' : ''} à retirer` : ''}. Tes réglages (Club, bannissements, réseau) ne bougent pas.` : 'Tout est déjà sur GitHub.';
     $('rn2').replaceChildren(...(c > 0 && p.news ? p.news.points.map((t) => el('li', t)) : [])); $('rw').replaceChildren(...(c === 0 ? [note("Seul le site sera mis à jour : l'appli garde le même numéro, donc personne ne recevra de mise à jour.")] : [])); $('rl').textContent = [...p.change.map((x) => (p.now.has(x.path) ? 'modifié  ' : 'nouveau  ') + x.path), ...p.gone.map((x) => 'retiré   ' + x)].join('\n') || 'Aucun';
     show($('cl'), p.stray.length > 0); $('clean').checked = false; $('clt').textContent = `${p.stray.length} fichiers ont été déposés à la racine par erreur. Coche pour les retirer (ils restent dans l'historique).`; $('send').textContent = c === 0 ? 'Mettre le site à jour' : `Publier la ${p.version}`; $('send').disabled = !(p.change.length + p.gone.length + p.stray.length); show($('ready')); show($('bar'), false); $('bt').textContent = '';
   }).catch((x) => { plan = null; $('ferr').textContent = x.message; show($('ferr')); }).finally(() => { $('drop').querySelector('b').textContent = 'Dépose Palabre.zip ici'; $('file').value = ''; });
@@ -130,7 +151,7 @@ function paint(s, extra = {}) { $('steps').replaceChildren(...STEPS.filter(([k])
 function follow(job) {
   clearTimeout(timer); box.set('pal-suivi', JSON.stringify(job)); show($('follow')); $('fend').replaceChildren(); $('ft').textContent = `Publication de la ${job.version}`; $('follow').scrollIntoView({ behavior: 'smooth', block: 'start' }); let miss = 0;
   const st = (x) => (!x || x.status === 'queued' || x.status === 'pending' ? '' : x.status !== 'completed' ? 'run' : x.conclusion === 'success' ? 'ok' : x.conclusion === 'skipped' ? 'non' : 'ko');
-  const end = (n) => { box.del('pal-suivi'); $('fend').replaceChildren(n); state().catch(() => {}); };
+  const end = (n) => { box.del('pal-suivi'); $('fend').replaceChildren(n); state().catch(() => {}); net().catch(() => {}); };
   const look = async () => {
     try {
       const l = (await gh('/actions/runs?per_page=10' + (job.sha ? '&head_sha=' + job.sha : '&event=workflow_dispatch'))).workflow_runs.filter((r) => (r.path || '').includes(FLOW) && (job.sha || r.id > job.after)), run = l[0];

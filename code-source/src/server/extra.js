@@ -106,5 +106,5 @@ module.exports = (x) => {
     try { post({ chan: h.chan, by: 'hook-' + h.id, as: str(String(body.username || h.name), 32), text: str(body.content, 4000, 'Message', 1), mentions: [] }, f); return 204; } catch { return 400; }
   }
   const tick = setInterval(() => { for (const s of Object.values(db.spaces)) for (const e of s.events) if (!e.told && e.at <= Date.now()) { e.told = true; save(); if (Date.now() - e.at < 600000) e.going.forEach((u) => isMember(s, u) && toUser(u, 'event.start', { space: s.id, name: e.name })); } }, 10000);
-  return { ops, vFriends, vDm, pushDm, hook, stop: () => clearInterval(tick) };
+  return { pushFriends, ops, vFriends, vDm, pushDm, hook, stop: () => clearInterval(tick) };
 };

@@ -9,7 +9,7 @@ let accounts = null;
 let updates = null, updater = null;
 const games = require('./games'), images = require('./guard/images');
 const TEST = !app.isPackaged && !!process.env.PALABRE_DATA, SITE = require('../package.json').homepage;
-const club = require('./club'); let clubCfg = club.clean({}), readClub = () => {}, syncNow = async () => {}, clubAt = 0, makers = null;
+const club = require('./club'); let clubCfg = club.clean({}), readClub = () => {}, readNet = () => {}, syncNow = async () => {}, clubAt = 0, makers = null;
 let stopGames = null, gameNow = '', gamePref = { on: false, extra: [], hide: [] }, openApps = [];
 
 if (process.env.PALABRE_DATA) app.setPath('userData', process.env.PALABRE_DATA);
@@ -24,7 +24,7 @@ const PAGE = path.join(__dirname, 'ui', 'index.html');
 const picks = new Map(); // webContents.id -> source choisie
 
 const prefFile = () => path.join(app.getPath('userData'), 'palabre.json');
-let prefs = { port: 4780, tray: true, told: false };
+let prefs = { net: true, port: 4780, tray: true, told: false };
 const loadPrefs = () => { try { Object.assign(prefs, JSON.parse(fs.readFileSync(prefFile(), 'utf8'))); } catch { /* premier lancement */ } };
 const savePrefs = () => { fs.mkdirSync(app.getPath('userData'), { recursive: true }); fs.writeFileSync(prefFile(), JSON.stringify(prefs, null, 2)); };
 const dataDir = () => path.join(app.getPath('userData'), 'serveur');
@@ -115,7 +115,8 @@ else {
     const file = path.join(app.getPath('userData'), 'protection.json'), ids = (l) => (Array.isArray(l) ? l : []).filter((u) => /^u[a-f0-9]{26}$/.test(u)).slice(0, 20000), put = (l) => hosted?.setList({ bannis: ids(l?.bannis), debloques: ids(l?.debloques) });
     try { put(JSON.parse(fs.readFileSync(file, 'utf8'))); } catch { /* pas encore de liste */ }
     const cf = path.join(app.getPath('userData'), 'club.json'); readClub = () => { try { clubCfg = club.clean(JSON.parse(fs.readFileSync(cf, 'utf8'))); hosted?.setClub(clubCfg); } catch { /* pas encore de Club */ } }; readClub();
-    const sync = async () => { try { const r = await net.fetch(SITE + 'protection.json', { cache: 'no-cache' }); if (!r.ok) return; const l = await r.json(); put(l); fs.writeFileSync(file, JSON.stringify(l)); } catch { /* hors ligne : on garde la dernière liste */ } try { const r = await net.fetch(SITE + 'club.json', { cache: 'no-cache' }); if (r.ok) { fs.writeFileSync(cf, JSON.stringify(club.clean(await r.json()))); readClub(); } } catch { /* idem */ } }; syncNow = TEST ? async () => {} : sync; if (!TEST) { sync(); setInterval(sync, 3 * 3600e3); }
+    const nf = path.join(app.getPath('userData'), 'reseau.json'); readNet = () => { try { netUrl = tunnel.clean(JSON.parse(fs.readFileSync(nf, 'utf8')), TEST); } catch { netUrl = ''; } netGo(); }; readNet();
+    const sync = async () => { try { const r = await net.fetch(SITE + 'reseau.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); fs.writeFileSync(nf, JSON.stringify({ url: tunnel.clean(j) })); readNet(); } } catch { /* hors ligne */ } try { const r = await net.fetch(SITE + 'protection.json', { cache: 'no-cache' }); if (r.ok) { const l = await r.json(); put(l); fs.writeFileSync(file, JSON.stringify(l)); } } catch { /* hors ligne : on garde la dernière liste */ } try { const r = await net.fetch(SITE + 'club.json', { cache: 'no-cache' }); if (r.ok) { fs.writeFileSync(cf, JSON.stringify(club.clean(await r.json()))); readClub(); } } catch { /* idem */ } }; syncNow = TEST ? async () => {} : sync; if (!TEST) { sync(); setInterval(sync, 3 * 3600e3); }
     // Présent seulement dans la version installée, fabriquée par GitHub.
     if (app.isPackaged && process.platform === 'win32' && !process.windowsStore && !process.env.PORTABLE_EXECUTABLE_FILE && fs.existsSync(path.join(process.resourcesPath, 'app-update.yml'))) {
       updater = require('electron-updater').autoUpdater;
@@ -123,7 +124,7 @@ else {
     }
   });
   app.on('window-all-closed', () => app.quit());
-  app.on('will-quit', () => images.close());
+  app.on('will-quit', () => { images.close(); tun?.stop(); });
   app.on('before-quit', () => { quitting = true; stopGames?.(); try { hosted?.flush(); } catch (e) { console.error(e); } });
 }
 
@@ -140,6 +141,7 @@ acct('resume', (_d, w, wc) => accounts.resume(wc.id, slotOf(w)));
 acct('logout', (_d, w, wc) => accounts.logout(wc.id, slotOf(w)));
 acct('birth', (d, _w, wc) => accounts.birth(wc.id, d));
 acct('club', (d, _w, wc) => accounts.club(wc.id, d));
+acct('signnet', (d, _w, wc) => accounts.signnet(wc.id, d));
 acct('sign', (d, _w, wc) => accounts.sign(wc.id, d));
 acct('hosts', (d, _w, wc) => accounts.hosts(wc.id, d));
 acct('password', (d, w, wc) => accounts.password(wc.id, slotOf(w), d));
@@ -160,6 +162,11 @@ async function onApps(l) {
   openApps = (Array.isArray(l) ? l : []).map((w) => ({ exe: path.win32.basename(String(w.p || '')).replace(/\.exe$/i, '').toLowerCase(), t: String(w.t || '').slice(0, 80) })).filter((w) => w.exe && w.exe !== 'palabre'); if (!gamePref.on) return; const g = games.match(l, gamePref.extra, gamePref.hide), k = g ? g.exe + g.name : ''; if (k === gameNow) return; gameNow = k;
   let icon = ''; if (g) try { const i = await app.getFileIcon(g.path, { size: 'large' }); if (!i.isEmpty()) icon = i.toDataURL(); } catch { /* sans logo */ } if (gameNow === k) win?.webContents.send('game', g ? { name: g.name, exe: g.exe, icon } : null);
 }
+/* Réseau Palabre : son adresse vient du site (reseau.json). */
+const tunnel = require('./tunnel'); let tun = null, tunUrl = '', hostMe = null, netUrl = '';
+function netGo() { if (!hosted) return; hostMe ||= tunnel.identity(path.join(app.getPath('userData'), 'hote.json')); const want = prefs.net ? netUrl : ''; if (want === tunUrl) return; tun?.stop(); tun = null; tunUrl = want; hosted.setRelay(want ? hostMe.id : ''); if (want) tun = tunnel.start({ url: want, me: hostMe, port: hosted.port, secret: hosted.localKey }); }
+handle('reseau', async () => { if (!netUrl && !TEST) await Promise.race([syncNow(), new Promise((q) => setTimeout(q, 4000))]); readNet(); return { url: netUrl, on: prefs.net, host: hostMe?.id || '', up: !!tun?.ok }; });
+handle('reseau.on', (on) => { prefs.net = !!on; savePrefs(); netGo(); });
 handle('club', async () => { if (Date.now() - clubAt > 60000) { clubAt = Date.now(); await Promise.race([syncNow(), new Promise((q) => setTimeout(q, 2500))]); } readClub(); return clubCfg; });
 handle('createur', async ({ op, d }, w) => {
   makers ||= require('./createur')(app.getPath('userData')); if (!['state', 'create', 'set', 'code', 'cancel', 'show', 'hide', 'backup', 'restore'].includes(op)) throw new Error('Action inconnue.');
