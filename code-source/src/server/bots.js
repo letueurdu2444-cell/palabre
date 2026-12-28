@@ -35,7 +35,7 @@ module.exports = (x) => {
 
   /* ---------- Moteur ---------- */
   const cool = new Map(), burst = new Map(), flood = new Map(), quiz = new Map(), counts = new Map();
-  const fill = (t, c) => String(t).replace(/\{hasard:([^}]+)\}/g, (_, l) => pick(l.split('/')).trim()).replace(/\{(\w+)\}/g, (all, k) => ({ membre: c.uid && db.users[c.uid] ? '@' + db.users[c.uid].name : '', pseudo: c.uid ? c.s.members[c.uid]?.nick || db.users[c.uid]?.display || '' : '', serveur: c.s.name, nombre: Object.keys(c.s.members).length, salon: c.f?.c?.name || '', texte: c.args || '', niveau: xpLevel(c.s.members[c.uid]?.xp), avertissements: data(c.s).warns[c.tgt || c.uid] || 0, cible: c.tgt ? '@' + db.users[c.tgt].name : '' })[k] ?? all);
+  const fill = (t, c) => String(t).replace(/\{hasard:((?:[^{}]|\{\w+\})+)\}/g, (_, l) => pick(l.split('/')).trim()).replace(/\{(\w+)\}/g, (all, k) => ({ membre: c.uid && db.users[c.uid] ? '@' + db.users[c.uid].name : '', pseudo: c.uid ? c.s.members[c.uid]?.nick || db.users[c.uid]?.display || '' : '', serveur: c.s.name, nombre: Object.keys(c.s.members).length, salon: c.f?.c?.name || '', texte: c.args || '', niveau: xpLevel(c.s.members[c.uid]?.xp), avertissements: data(c.s).warns[c.tgt || c.uid] || 0, cible: c.tgt ? '@' + db.users[c.tgt].name : '' })[k] ?? all);
   const say = (c, chanId, text, more = {}) => { const ch = c.s.channels.find((y) => y.id === chanId && salon.WRITE.includes(y.type) && y.type !== 'gallery'); if (!ch) return null; const f = { s: c.s, c: ch }; return post({ chan: ch.id, by: 'hook-' + c.b.id, as: c.b.name, face: { emo: c.b.emo, img: c.b.img, color: c.b.color }, text: text.slice(0, 4000), mentions: text ? mentionsIn(text, f, '') : [], ...more }, f); };
   const first = (s) => s.channels.find((c) => c.type === 'text' && !c.write.length)?.id;
   const whisper = (c, uid, text) => toUser(uid, 'bot.say', { space: c.s.id, name: c.b.name, emo: c.b.emo, text });
@@ -58,7 +58,7 @@ module.exports = (x) => {
     },
     unwarn(a, c) { delete data(c.s).warns[c.who]; },
     warns(a, c) { const u = c.tgt || c.uid; say(c, c.f.c.id, `${db.users[u].display} : ${data(c.s).warns[u] || 0} avertissement(s).`); },
-    kick(a, c) { if (!own(c.s.members, c.who) || immune(c.s, c.who)) return; audit(c.s, 'bot', `${c.b.name} a expulsé ${db.users[c.who].display}`); dropMember(c.s, c.who); },
+    kick(a, c) { if (!own(c.s.members, c.who) || immune(c.s, c.who)) return; audit(c.s, 'bot', `${c.b.name} a expulsé ${db.users[c.who].display}`); dropMember(c.s, c.who, 'kick'); },
     thread(a, c) { if (!c.m || c.f.c.type !== 'text' || c.m.thread) return; const t = fix({ channels: [{ id: id(), type: 'thread', parent: c.f.c.id, name: (fill(a.t, c) || c.m.text || 'Discussion').slice(0, 60), by: c.uid, at: Date.now(), cat: '', topic: '', roles: [] }], roles: [] }).channels[0]; c.s.channels.push(t); c.m.thread = t.id; toChan(c.f, 'msg.up', vMsg(c.m)); c.push = true; },
     pin(a, c) { if (c.m) { c.m.pinned = true; toChan(c.f, 'msg.up', vMsg(c.m)); } },
     xp(a, c) { const m = own(c.s.members, c.uid); if (m) { m.xp = (m.xp || 0) + Math.min(1000, a.n || 10); c.push = true; } },

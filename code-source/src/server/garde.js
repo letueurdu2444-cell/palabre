@@ -8,7 +8,7 @@
 const crypto = require('crypto'), { check, racist } = require('../guard/mots');
 const MAX = 10, KEEP = 365 * 864e5, GAP = 60000;
 const KINDS = { sexuel: 'contenu à caractère sexuel', raciste: 'propos racistes', mauvais: 'mauvais comportement', autre: 'autre raison' };
-const SAY = /^(msg\.(send|edit)|thread\.create|card\.(add|set)|event\.create|member\.nick|later\.add)$/, BUILD = /^(space\.(update|images)|channel\.(create|update)|role\.(create|update)|emoji\.add|sound\.(add|edit)|bot\.save|cmd\.set|widgets\.set)$/;
+const SAY = /^(msg\.(send|edit)|thread\.create|card\.(add|set)|event\.create|member\.nick|later\.add)$/, BUILD = /^(space\.(update|images)|channel\.(create|update)|role\.(create|update)|emoji\.add|sound\.(add|edit)|bot\.save|greet\.save|cmd\.set|widgets\.set)$/;
 module.exports = (x) => {
   const { db, Err, fail, own, id, str, space, isMember, can, conns, toUser, pushSpace, audit, label, dropMember, vUser, findChan, getMsg, voiceCheck, seesChan, post, save } = x;
   const G = (db.guard ||= { strikes: {}, bans: {}, salt: crypto.randomBytes(16).toString('hex') }); let list = { bannis: [], debloques: [] };
@@ -38,7 +38,7 @@ module.exports = (x) => {
   const NO = "Accès refusé : ce compte ou cette connexion est banni définitivement. Si c'est une erreur, contacte la personne qui héberge le serveur.";
   const ban = (uid, why) => {
     const ips = [...new Set([...(conns.get(uid) || [])].map((c) => mark(c.ip)).filter(Boolean))]; G.bans[uid] = { at: Date.now(), why, name: label(uid), ips };
-    for (const s of Object.values(db.spaces)) if (isMember(s, uid) && s.owner !== uid) { audit(s, uid, 'a été banni définitivement (10 avertissements vérifiés)'); alert(s, { k: 'ban', uid, name: label(uid), why }); dropMember(s, uid); }
+    for (const s of Object.values(db.spaces)) if (isMember(s, uid) && s.owner !== uid) { audit(s, uid, 'a été banni définitivement (10 avertissements vérifiés)'); alert(s, { k: 'ban', uid, name: label(uid), why }); dropMember(s, uid, 'ban'); }
     for (const [k, v] of Object.entries(db.sessions)) if (v.uid === uid) delete db.sessions[k];
     toUser(uid, 'appban', { uid, why }); const l = [...(conns.get(uid) || [])]; setTimeout(() => l.forEach((c) => c.ws.close()), 400); save();
   };

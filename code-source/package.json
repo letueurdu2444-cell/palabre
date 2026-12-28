@@ -1,7 +1,7 @@
 {
   "name": "palabre",
   "productName": "Palabre",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Messagerie, vocal et partage d'écran, avec ton propre serveur intégré",
   "author": "Palabre",
   "private": true,

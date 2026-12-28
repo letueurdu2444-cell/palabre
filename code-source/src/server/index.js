@@ -114,7 +114,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     return { id: u.id, name: u.name, display: u.display, color: u.color, avatar: u.avatar || null, banner: u.banner || null, pron: u.pron || '', since: u.created, bio: u.bio || '', custom: live ? u.custom || '' : '', semo: live ? u.semo || '' : '', until: live ? u.until || 0 : 0, game: online(uid) && st !== 'invisible' ? playing.get(uid) || null : null, fx: club.fx(uid, u.fx), club: !!club.card(uid), links: u.links || [], status: online(uid) && st !== 'invisible' ? st : 'offline' };
   };
   const vSpace = (s, uid) => ({
-    id: s.id, name: s.name, color: s.color, icon: s.icon, banner: s.banner, slogan: s.slogan, tags: s.tags, links: s.links, frame: s.frame, c2: s.c2, bpos: s.bpos, bnr: s.bnr, games: s.games, sounds: s.sounds, sbx: s.sbx, emojis: s.emojis, events: s.events, public: s.public, welcome: s.welcome, levels: s.levels, cmds: [...s.cmds, ...bots.cmds(s)], bots: can(s, uid, 'admin') ? s.bots : [], widgets: s.widgets, packs: s.packs, look: s.look, bot: s.bot, mod: can(s, uid, 'space') ? s.mod : null, desc: s.desc || '', owner: s.owner, created: s.created,
+    id: s.id, name: s.name, color: s.color, icon: s.icon, banner: s.banner, slogan: s.slogan, tags: s.tags, links: s.links, frame: s.frame, c2: s.c2, bpos: s.bpos, bnr: s.bnr, games: s.games, sounds: s.sounds, sbx: s.sbx, emojis: s.emojis, events: s.events, public: s.public, welcome: s.welcome, levels: s.levels, cmds: [...s.cmds, ...bots.cmds(s)], bots: can(s, uid, 'admin') ? s.bots : [], greet: can(s, uid, 'admin') ? s.greet || null : null, widgets: s.widgets, packs: s.packs, look: s.look, bot: s.bot, mod: can(s, uid, 'space') ? s.mod : null, desc: s.desc || '', owner: s.owner, created: s.created,
     ...garde.view(s, uid), ...club.view(s, uid), channels: s.channels.filter((c) => seesChan(s, c, uid)).map((c) => salon.view(s, c, uid)),
   });
   const vMsg = (m) => {
@@ -205,14 +205,14 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       audit(s, uid, inv ? `a rejoint le serveur (invitation ${inv.code})` : "a rejoint le serveur (accès public)");
       pushSpace(s);
       const first = s.channels.find((c) => c.id === s.welcome.chan && c.type === 'text') || s.channels.find((c) => c.type === 'text' && !c.roles.length);
-      if (first && s.welcome.on) post({ chan: first.id, by: uid, text: s.welcome.text, system: 'join' }, { s, c: first });
-      bots.fire(s, 'join', { uid });
+      if (first && s.welcome.on && !accueil.takes(s, uid)) post({ chan: first.id, by: uid, text: s.welcome.text, system: 'join' }, { s, c: first });
+      accueil.join(s, uid, inv?.by); bots.fire(s, 'join', { uid });
       toUser(uid, 'voiceAll', ready(uid).voice);
     }
     return s;
   };
-  const dropMember = (s, uid) => {
-    setImmediate(() => own(db.spaces, s.id) && bots.fire(s, 'leave', { uid }));
+  const dropMember = (s, uid, why = 'left') => {
+    const joined = s.members[uid]?.joined; setImmediate(() => { if (!own(db.spaces, s.id)) return; accueil.leave(s, uid, why, joined); bots.fire(s, 'leave', { uid }); });
     delete s.members[uid];
     toUser(uid, 'space.gone', { id: s.id });
     voiceCheck(s); pushSpace(s);
@@ -498,13 +498,13 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     },
     'member.kick'(d, uid) {
       const s = space(d.space); need(s, uid, 'kick'); if (!isMember(s, d.user)) fail('Membre introuvable.');
-      outrank(s, uid, d.user); audit(s, uid, `a expulsé ${label(d.user)}`); dropMember(s, d.user);
+      outrank(s, uid, d.user); audit(s, uid, `a expulsé ${label(d.user)}`); dropMember(s, d.user, 'kick');
     },
     'member.ban'(d, uid) {
       const s = space(d.space); need(s, uid, 'ban'); if (!isMember(s, d.user)) fail('Membre introuvable.');
       outrank(s, uid, d.user);
       s.bans[d.user] = { by: uid, at: Date.now(), reason: str(d.reason || '', 200) };
-      audit(s, uid, `a banni ${label(d.user)}`); const j = garde.judge(s, uid, d.user, d.kind); if (isMember(s, d.user)) dropMember(s, d.user); return j;
+      audit(s, uid, `a banni ${label(d.user)}`); const j = garde.judge(s, uid, d.user, d.kind); if (isMember(s, d.user)) dropMember(s, d.user, 'ban'); return j;
     },
     'member.unban'(d, uid) { const s = space(d.space); need(s, uid, 'ban'); if (own(s.bans, d.user)) { delete s.bans[d.user]; audit(s, uid, `a débanni ${label(d.user)}`); } },
     'ban.list'(d, uid) { const s = space(d.space); need(s, uid, 'ban'); return Object.entries(s.bans).map(([u, b]) => ({ user: vUser(u), by: label(b.by), at: b.at, reason: b.reason })); },
@@ -666,8 +666,9 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   const live = (uid) => { for (const [cid, m] of voice) if (m.has(uid)) return { cid, m, p: m.get(uid) }; return null; };
   const sons = require('./sons')({ fail, str, space, isMember, ownFile, audit, pushSpace, limited, live, quiet, access, toUser });
   const bots = require('./bots')({ db, fail, str, id, own, space, need, can, rank, audit, pushSpace, access, post, limited, save, SAFE: plus.SAFE, isMember, toUser, toConn, conns, voice, removeChan, dropMember, toChan, vMsg, dropFiles, color, ownFile, seesChan, xpLevel: plus.xpLevel, fix, mentionsIn, voiceCheck, salon, emo });
+  const accueil = require('./accueil')({ db, fail, str, own, space, can, audit, pushSpace, post, toUser, toChan, dropFiles, color, ownFile, emo, rank, SAFE: plus.SAFE, mentionsIn, salon, isMember, limited, save });
   plus.onLevel = (s, uid, lvl, f) => bots.fire(s, 'level', { uid, lvl, f }); salon.onPass = (s, uid, f) => bots.fire(s, 'pass', { uid, f });
-  Object.assign(ops, club.ops, garde.ops, sons.ops, more.ops, plus.ops, salon.ops, bots.ops);
+  Object.assign(ops, club.ops, garde.ops, sons.ops, more.ops, plus.ops, salon.ops, bots.ops, accueil.ops);
 
   /* ---------- HTTP : fichiers ---------- */
   const INLINE = /^(image\/(png|jpeg|gif|webp|avif)|audio\/[\w.+-]+|video\/(mp4|webm|ogg|quicktime))$/;
@@ -785,7 +786,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       delete db.users[uid].hash; delete db.users[uid].salt; saveNow(); return true;
     },
     setRelay: (r) => { relay = r; }, flush: saveNow, setList: garde.setList, setClub: club.setCfg,
-    close() { clearInterval(beat); garde.stop(); more.stop(); plus.stop(); bots.stop(); saveNow(); for (const ws of wss.clients) ws.terminate(); return new Promise((ok) => server.close(ok)); },
+    close() { clearInterval(beat); garde.stop(); more.stop(); plus.stop(); bots.stop(); accueil.stop(); saveNow(); for (const ws of wss.clients) ws.terminate(); return new Promise((ok) => server.close(ok)); },
   };
 }
 

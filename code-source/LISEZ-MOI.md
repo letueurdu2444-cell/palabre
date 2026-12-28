@@ -64,6 +64,7 @@ Sur un serveur neuf, le premier compte connecté entre sans invitation : connect
 - `src/updates.js` et `.github/workflows/publier.yml` : mises à jour automatiques
 - `reseau/` : réseau Palabre (Cloudflare), annuaire des pseudos et passage entre les PC
 - `src/ui/js/passe.js` : passerelle vocale, utilisée quand la liaison directe échoue
+- `src/server/accueil.js`, `src/ui/js/accueil.js` : bot d'accueil (arrivées, retours, départs)
 - `src/tunnel.js` : liaison entre ce PC et le réseau
 - `src/lan.js` : découverte des serveurs du réseau local
 - `src/ui/js/net.js` : connexions aux différents serveurs
