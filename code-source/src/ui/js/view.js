@@ -125,7 +125,7 @@ const draw = {
       const b = e.firstChild; let v = $('video', b);
       if (t.st) { if (!v) { b.innerHTML = ''; v = document.createElement('video'); v.autoplay = v.playsInline = v.muted = true; v.dataset.act = 'full'; v.title = 'Cliquer pour agrandir'; b.append(v); } if (v.srcObject !== t.st) v.srcObject = t.st; v.classList.toggle('flip', !t.scr && t.p.uid === S.me.id); }
       else b.innerHTML = t.scr ? `<div class="wait">${ic('monitor-up', 34)}<span>${inside ? 'Connexion au partage…' : 'Rejoins le vocal pour voir l’écran'}</span></div>` : av(u, 84);
-      const conn = V.peers.get(t.p.uid)?.pc.connectionState, off = t.p.mute || t.p.deaf || t.p.smute;
+      const conn = V.peers.get(t.p.uid)?.relay ? 'connected' : V.peers.get(t.p.uid)?.pc.connectionState, off = t.p.mute || t.p.deaf || t.p.smute;
       e.lastChild.innerHTML = `${off ? ic(t.p.deaf ? 'headphone-off' : 'mic-off', 14) : ''}<span>${esc(t.scr ? 'Écran de ' + name : name)}</span>${t.scr ? '' : `<small>${clock(t.p.at, ofChan(cid)?._h)}</small>${u.game ? gLogo(u, 18) : ''}`}${inside && t.p.uid !== S.me.id && conn === 'connecting' ? '<small>connexion…</small>' : conn === 'failed' ? '<small>connexion impossible</small>' : ''}`;
     });
     if ($('#vsin')) $('#vsin').innerHTML = voiceSince({ id: cid }, ofChan(cid));

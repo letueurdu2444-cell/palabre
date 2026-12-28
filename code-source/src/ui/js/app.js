@@ -53,7 +53,7 @@ Object.assign(Net.on, {
   read({ chan }) { if (S.unread[chan]) { delete S.unread[chan]; if (!quiet()) { draw.rail(); draw.side(); } } }, unread({ chan, u }) { if (u) S.unread[chan] = u; else delete S.unread[chan]; draw.rail(); draw.side(); },
   voiceAll(v) { Object.assign(S.voice, v); if (!quiet()) draw.voice(); },
   voice({ chan, list, since }) { S.vsince[chan] = since; const old = S.voice[chan] || []; S.voice[chan] = list; if (quiet()) return; if (V.chan === chan) { const n = (l) => l.filter((p) => p.uid !== S.me.id).length; if (n(list) > n(old) && old.some((p) => p.uid === S.me.id)) beep(SND.join); if (n(list) < n(old)) beep(SND.leave); V.sync(); } draw.voice(); },
-  'voice.signal': (d) => V.signal(d), 'voice.go': async ({ chan, quiet: q }) => { await until(() => chanOf(chan)); V.join(chan); if (q) goChan(chan); else toast('Un modérateur t’a déplacé.'); },
+  'voice.signal': (d) => V.signal(d), 'voice.son': (d) => Pas.got(d), 'voice.go': async ({ chan, quiet: q }) => { await until(() => chanOf(chan)); V.join(chan); if (q) goChan(chan); else toast('Un modérateur t’a déplacé.'); },
   'voice.moved'() { V.drop(); draw.voice(); toast('Le vocal continue dans ton autre fenêtre.'); },
   'voice.kick'({ chan }) { if (V.chan === chan) { V.drop(); draw.voice(); toast('Tu as été retiré de ce salon vocal.', 'bad'); } },
   sound: (d) => sbHear(d),

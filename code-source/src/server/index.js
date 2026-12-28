@@ -169,7 +169,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     const v = {};
     for (const cid of voice.keys()) { const f = findChan(cid); if (f && audience(f).includes(uid)) v[cid] = vVoice(cid); }
     const fr = more.vFriends(uid);
-    return { server: db.server, relay, now: Date.now(), since: Object.fromEntries(started), me: { ...vUser(uid), ...mine(uid), chosen: db.users[uid].status || 'online', priv: db.users[uid].priv || {} }, friends: fr.map, users: [...new Map([...[...contacts(uid)].map(vUser), ...fr.users].map((u) => [u.id, u])).values()], spaces, dms, unread: unread(uid), voice: v };
+    return { server: db.server, relay, passe: 1, now: Date.now(), since: Object.fromEntries(started), me: { ...vUser(uid), ...mine(uid), chosen: db.users[uid].status || 'online', priv: db.users[uid].priv || {} }, friends: fr.map, users: [...new Map([...[...contacts(uid)].map(vUser), ...fr.users].map((u) => [u.id, u])).values()], spaces, dms, unread: unread(uid), voice: v };
   };
 
   /* ---------- Vocal ---------- */
@@ -725,6 +725,12 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   }
 
   /* ---------- WebSocket ---------- */
+  /* Passerelle vocale : seulement entre personnes présentes dans le même vocal, sans réponse ni trace. */
+  const pass = (d, c) => {
+    const m = voice.get(d.chan), me = m?.get(c.uid); if (!me || me.sid !== c.sid || typeof d.x !== 'string' || d.x.length > 240000) return; const now = Date.now(); if (!(now - c.pt < 1000)) { c.pt = now; c.pn = 0; } if ((c.pn += d.x.length) > 1500000) return;
+    let k; if (d.k === 'a') { if (me.mute || me.deaf || me.smute) return; k = { k: 'a', n: +d.n, x: d.x, r: +d.r, c: +d.c, t: +d.t }; } else if (d.k === 'v' && d.id && (d.id === me.cam || d.id === me.screen)) k = { k: 'v', id: d.id, n: +d.n, key: !!d.key, x: d.x, t: +d.t }; else return;
+    const msg = JSON.stringify({ ev: 'voice.son', d: { from: c.uid, sid: c.sid, d: k } }); for (const u of (Array.isArray(d.to) ? d.to : []).slice(0, 99)) { const to = m.get(u); if (!to || u === c.uid || (k.k === 'a' && to.deaf)) continue; for (const o of conns.get(u) || []) if (o.sid === to.sid && o.ws.readyState === 1 && o.ws.bufferedAmount < 400000) o.ws.send(msg); }
+  };
   /* Adresse réelle, transmise par le tunnel de ce PC (lui seul connaît la clé). */
   const ipOf = (req) => (req.headers['x-palabre-cle'] === localKey ? String(req.headers['x-palabre-ip'] || '') : req.socket.remoteAddress); let relay = '';
   const wss = new WebSocketServer({ server, maxPayload: 256 * 1024 });
@@ -742,7 +748,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
         const d = q.d && typeof q.d === 'object' ? q.d : {};
         if (own(authOps, q.op)) { if (c.uid || c.busy) fail('Déjà connecté.'); c.busy = true; try { return reply(true, await authOps[q.op](d, c)); } finally { c.busy = false; } }
         if (!c.uid) fail('Connecte-toi d’abord.');
-        const op = own(ops, q.op) || fail('Action inconnue.');
+        if (q.op === 'voice.son') return pass(d, c); const op = own(ops, q.op) || fail('Action inconnue.');
         garde.gate(q.op, d, c.uid);
         const r = await op(d, c.uid, c);
         if (r !== null) save();

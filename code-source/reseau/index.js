@@ -17,6 +17,7 @@ export default {
     const u = new URL(req.url), up = req.headers.get('Upgrade') === 'websocket';
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (u.pathname === '/' || u.pathname === '/sante') return Response.json({ palabre: 'reseau', v: 1 }, { headers: CORS });
+    if (u.pathname === '/etat') { const r = await env.ANNUAIRE.get(env.ANNUAIRE.idFromName('un')).fetch(req); return new Response(r.body, { status: r.status, headers: { ...CORS, 'Content-Type': 'application/json' } }); }
     if (u.pathname === '/annuaire' && up) return env.ANNUAIRE.get(env.ANNUAIRE.idFromName('un')).fetch(req);
     const m = /^\/h\/(h[a-f0-9]{30})(\/.*)?$/.exec(u.pathname); if (m) return env.SALLE.get(env.SALLE.idFromName(m[1])).fetch(req);
     return new Response('Introuvable', { status: 404, headers: CORS });
@@ -88,7 +89,9 @@ export class Annuaire extends DurableObject {
   friend(a, b) { const me = this.one('SELECT * FROM u WHERE uid = ?', a), x = this.rel(a, b); this.tell(a, 'ami', (me && x && ['in', 'out', 'friend', 'block'].includes(x.st) && this.view(me, x)) || { uid: b, st: '' }); }
   async banned(uid) { if (Date.now() - this.ban.at > 600000) { this.ban.at = Date.now(); try { const r = await fetch(this.env.SITE + 'protection.json', { signal: AbortSignal.timeout(4000) }); if (r.ok) { const j = await r.json(); this.ban.l = new Set(j.bannis || []); } } catch { /* on garde la dernière liste */ } } return this.ban.l.has(uid); }
   /* La connexion porte l'identifiant annoncé, mais ne compte qu'une fois la signature vérifiée. */
-  async fetch(req) { const want = new URL(req.url).searchParams.get('u') || ''; if (!UID.test(want)) return new Response('Identifiant manquant', { status: 400 }); if (this.ctx.getWebSockets(want).length > 8) return new Response('Trop de connexions', { status: 429 }); const p = new WebSocketPair(), nonce = rnd(24); this.ctx.acceptWebSocket(p[1], [want]); p[1].serializeAttachment({ nonce, want }); p[1].send(JSON.stringify({ ev: 'nonce', d: nonce })); return new Response(null, { status: 101, webSocket: p[0] }); }
+  /* Seulement des totaux, pour l'espace admin du site. */
+  etat() { const l = new Set(this.ctx.getWebSockets().map((w) => (w.readyState === 1 ? w.deserializeAttachment()?.uid : null)).filter(Boolean)); return { palabre: 'reseau', enLigne: l.size, comptes: this.one('SELECT COUNT(*) AS n FROM u').n }; }
+  async fetch(req) { if (new URL(req.url).pathname === '/etat') return Response.json(this.etat()); const want = new URL(req.url).searchParams.get('u') || ''; if (!UID.test(want)) return new Response('Identifiant manquant', { status: 400 }); if (this.ctx.getWebSockets(want).length > 8) return new Response('Trop de connexions', { status: 429 }); const p = new WebSocketPair(), nonce = rnd(24); this.ctx.acceptWebSocket(p[1], [want]); p[1].serializeAttachment({ nonce, want }); p[1].send(JSON.stringify({ ev: 'nonce', d: nonce })); return new Response(null, { status: 101, webSocket: p[0] }); }
   async webSocketMessage(ws, raw) {
     let q; try { q = JSON.parse(raw); if (raw.length > 8000) throw 0; } catch { return ws.close(1008); } const say = (ok, d) => { try { ws.send(JSON.stringify({ i: q.i, ok, d: d ?? null })); } catch { /* parti */ } };
     try { const d = q.d && typeof q.d === 'object' ? q.d : {}, a = ws.deserializeAttachment(); if (!a.uid) { if (q.op !== 'entrer') fail('Connecte-toi d’abord.'); return say(true, await this.enter(ws, a, d)); } if (!Object.hasOwn(OPS, q.op)) fail('Action inconnue.'); say(true, await OPS[q.op].call(this, d, this.one('SELECT * FROM u WHERE uid = ?', a.uid) || fail('Compte retiré.'), ws)); }

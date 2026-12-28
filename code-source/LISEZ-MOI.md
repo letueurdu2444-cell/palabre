@@ -63,6 +63,7 @@ Sur un serveur neuf, le premier compte connecté entre sans invitation : connect
 - `src/accounts.js` : comptes chiffrés de ce PC
 - `src/updates.js` et `.github/workflows/publier.yml` : mises à jour automatiques
 - `reseau/` : réseau Palabre (Cloudflare), annuaire des pseudos et passage entre les PC
+- `src/ui/js/passe.js` : passerelle vocale, utilisée quand la liaison directe échoue
 - `src/tunnel.js` : liaison entre ce PC et le réseau
 - `src/lan.js` : découverte des serveurs du réseau local
 - `src/ui/js/net.js` : connexions aux différents serveurs
@@ -105,10 +106,12 @@ La clé GitHub permet de modifier l'appli que tout le monde installe : ne la don
 
 Il permet d'ajouter un ami avec son pseudo, d'inviter par pseudo et de rejoindre avec un code, à travers les box.
 
-1. Publie la version 0.13.0 avec la page « Publier ».
-2. Sur la même page, section « Réseau Palabre », clique sur « Ouvre le réseau sur Cloudflare » et suis les étapes (compte gratuit).
-3. Colle l'adresse en `.workers.dev` obtenue et clique sur « Activer le réseau ».
+1. Publie la dernière version avec l'espace admin (`admin.html` sur le site, ou `Publier.html`).
+2. Sur la même page, section « Passerelle Palabre », clique sur « Ouvre la passerelle sur Cloudflare » et suis les étapes (compte gratuit).
+3. Colle l'adresse en `.workers.dev` obtenue et clique sur « Activer la passerelle ».
 
 L'offre gratuite de Cloudflare a une limite par jour. Une fois atteinte, le réseau s'arrête jusqu'au lendemain, sans rien facturer.
 Le réseau enregistre les pseudos, les listes d'amis, les invitations en attente et qui est en ligne. Les messages et les fichiers le traversent sans y être gardés : ils restent sur le PC qui héberge.
 Son adresse est dans `docs/reseau.json` sur GitHub. Ce fichier n'est pas dans le zip, pour qu'une mise à jour ne l'efface pas.
+
+Quand la liaison directe échoue, le vocal, la caméra et le partage d'écran passent aussi par le PC hôte et par ce réseau, sans être enregistrés. L'image y est plus légère (environ 8 à 10 images par seconde) et le son d'un partage d'écran ne passe pas.

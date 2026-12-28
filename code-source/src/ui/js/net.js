@@ -26,7 +26,7 @@ class Host {
   async auth(opt = {}) {
     const h = await this.req('auth.hello'); await Net.pin(this, h.server);
     const r = await this.req('auth.key', { pub: S.acct.pub, sig: await desk.acct('sign', { server: h.server, nonce: h.nonce }), name: S.acct.name, minor: S.acct.minor, ...opt, local: this.local ? S.info.localKey : undefined });
-    this.id = h.server; this.relay = r.ready.relay || this.relay || ''; this.token = r.token; this.tries = 0; Net.load(this, r.ready); this.ok = true; if (S.acct.club) { const c = await this.req('me.club', { code: S.acct.club }).catch(() => null); if (c && this.local) S.me = { ...S.me, club: true, clubE: c.e, clubB: c.b }; } return r;
+    this.id = h.server; this.passe = !!r.ready.passe; this.relay = r.ready.relay || this.relay || ''; this.token = r.token; this.tries = 0; Net.load(this, r.ready); this.ok = true; if (S.acct.club) { const c = await this.req('me.club', { code: S.acct.club }).catch(() => null); if (c && this.local) S.me = { ...S.me, club: true, clubE: c.e, clubB: c.b }; } return r;
   }
   /* Par le réseau Palabre, on est prévenu du retour de l'hôte : on l'appelle donc rarement. */
   retry(ms) { clearTimeout(this.timer); if (this.tries > 2 && this.relay && R.ok && !isRelay(this.base)) this.base = relayOf(this.relay); this.timer = setTimeout(async () => { try { await this.open(); await this.auth(); Net.back(this); } catch { this.shut(); this.tries++; if (Net.hosts.includes(this)) this.retry(); } }, ms ?? (isRelay(this.base) ? Math.min(900000, 1500 * 4 ** this.tries) : Math.min(15000, 800 * 2 ** this.tries))); }

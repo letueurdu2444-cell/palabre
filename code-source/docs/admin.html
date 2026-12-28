@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com https://*.workers.dev; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' file:; img-src 'self' data:; form-action 'none'; base-uri 'none'">
-<title>Palabre, publier une mise à jour</title>
+<title>Palabre, espace admin</title>
 <style>
 @font-face{font-family:Brico;src:url(bricolage.woff2);font-weight:200 800;font-display:swap}
 @font-face{font-family:Instru;src:url(instrument.woff2);font-weight:400 700;font-display:swap}
@@ -15,7 +15,7 @@ body{background:var(--deep);color:var(--ink);font:400 1.04rem/1.55 Instru,"Segoe
 h1,h2,h3{font-family:Brico,Instru,"Segoe UI",sans-serif;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}h1{font-size:clamp(1.9rem,4vw,2.7rem)}h2{font-size:1.45rem;margin-bottom:.7rem}
 a{color:var(--am)}:focus-visible{outline:3px solid var(--am);outline-offset:3px;border-radius:8px}
 main{display:grid;gap:12px;max-width:980px;margin:0 auto}.p{background:var(--bg);border-radius:28px;padding:clamp(20px,3.6vw,38px);min-width:0}
-header{max-width:980px;margin:0 auto 12px;display:flex;align-items:center;gap:.7rem;background:var(--side);border-radius:24px;padding:.6rem .7rem .6rem 1.1rem;font:700 1.15rem Brico,"Segoe UI",sans-serif}header span{margin-right:auto}
+header{max-width:980px;margin:0 auto 12px;display:flex;align-items:center;gap:.7rem;background:var(--side);border-radius:24px;padding:.6rem .7rem .6rem 1.1rem;font:700 1.15rem Brico,"Segoe UI",sans-serif}header{position:sticky;top:12px;z-index:2;flex-wrap:wrap;box-shadow:0 10px 30px #0006}header span{margin-right:auto}nav{display:flex;flex-wrap:wrap;gap:.2rem 1.1rem;margin-right:.6rem}nav a{font:600 1rem Instru,"Segoe UI",sans-serif;color:var(--soft);text-decoration:none;padding:.35rem 0}nav a:hover{color:var(--ink)}html{scroll-behavior:smooth;scroll-padding-top:110px}
 button,.b{font:650 1rem Instru,"Segoe UI",sans-serif;color:var(--ink);background:var(--up);border:0;border-radius:2rem;padding:.6rem 1.2rem;cursor:pointer;text-decoration:none;display:inline-block}button:hover,.b:hover{filter:brightness(1.12)}.go{background:var(--am);color:#10201f}.big{font:700 1.2rem Brico,"Segoe UI",sans-serif;padding:.9rem 1.8rem}button:disabled{opacity:.5;cursor:not-allowed;filter:none}
 p+p,.gap{margin-top:.7rem}.soft{color:var(--soft)}small{color:var(--soft)}.row{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;margin-top:1rem}
 ol{padding-left:1.3rem;display:grid;gap:.45rem;margin:.9rem 0}input[type=password],input[type=text]{width:100%;font:400 1rem ui-monospace,Consolas,monospace;color:var(--ink);background:var(--side);border:1.5px solid var(--line);border-radius:14px;padding:.75rem .9rem;margin-top:.35rem}label{display:block}.ck{display:flex;gap:.6rem;align-items:start;margin-top:.8rem}.ck input{width:1.15rem;height:1.15rem;margin-top:.2rem;accent-color:var(--am);flex:none}
@@ -29,20 +29,20 @@ table{width:100%;border-collapse:collapse}td{padding:.55rem .4rem;border-top:1px
 </style>
 </head>
 <body>
-<header><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#f0a63c"/><path d="M14 14h22a12 12 0 0 1 0 24H25l-11 9z" fill="#10201f"/><path d="M52 27v24l-9-6H31a8 8 0 0 1-6-3h12a15 15 0 0 0 15-15z" fill="#fff6e4"/></svg><span>Palabre, côté créateur</span><button id="out" hidden>Se déconnecter</button></header>
+<header><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#f0a63c"/><path d="M14 14h22a12 12 0 0 1 0 24H25l-11 9z" fill="#10201f"/><path d="M52 27v24l-9-6H31a8 8 0 0 1-6-3h12a15 15 0 0 0 15-15z" fill="#fff6e4"/></svg><span>Palabre, espace admin</span><nav id="nav" hidden><a href="#pub">Mises à jour</a><a href="#net">Passerelle</a><a href="#vers">Versions</a><a href="index.html">Le site</a></nav><button id="out" hidden>Se déconnecter</button></header>
 <main>
-  <section class="p" id="login"><h1>Publier une mise à jour</h1><p class="gap soft">Cette page est ouverte à tous, mais elle ne sert à rien sans ta clé GitHub. La clé reste dans ton navigateur : elle est envoyée à GitHub, et à personne d'autre.</p>
-    <ol><li><a id="mk" target="_blank" rel="noreferrer">Crée ta clé sur GitHub</a> (tout est déjà rempli).</li><li>Dans <b>Repository access</b>, choisis <b>Only select repositories</b>, puis <b id="rn"></b>.</li><li>Descends, clique sur <b>Generate token</b>, puis copie la clé.</li></ol>
-    <form id="lf"><label>Ta clé<input type="password" id="key" required autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label><label class="ck"><input type="checkbox" id="keep"><span>Rester connecté sur ce PC<br><small>Seulement si tu es seul à l'utiliser.</small></span></label><div class="row"><button class="go">Se connecter</button></div></form><p class="note bad" id="lerr" role="alert" hidden></p></section>
+  <section class="p" id="login"><h1>Espace admin</h1><p class="gap soft">Cette page est ouverte à tous, mais elle ne sert à rien sans ta clé GitHub. La clé reste dans ton navigateur : elle est envoyée à GitHub, et à personne d'autre.</p>
+    <ol><li><a id="mk" target="_blank" rel="noreferrer">Crée ta clé sur GitHub</a> (tout est déjà rempli). GitHub ne montre une clé qu'une fois : si tu n'as plus l'ancienne, refais-en une ici.</li><li>Dans <b>Repository access</b>, choisis <b>Only select repositories</b>, puis <b id="rn"></b>.</li><li>Descends, clique sur <b>Generate token</b>, puis copie la clé.</li></ol>
+    <form id="lf"><label>Ta clé<input type="password" id="key" required autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label><label class="ck"><input type="checkbox" id="keep"><span>Rester connecté sur ce PC<br><small>Coche si tu es seul à l'utiliser : sinon, la clé est redemandée à chaque fois.</small></span></label><div class="row"><button class="go">Se connecter</button></div></form><p class="note bad" id="lerr" role="alert" hidden></p></section>
   <div id="app" hidden style="display:contents">
     <section class="p"><h1>Bonjour !</h1><div class="facts gap" id="facts"></div><div id="warn"></div></section>
     <section class="p" id="pub"><h2>Publier une version</h2><label class="drop" id="drop"><input type="file" id="file" accept=".zip"><b>Dépose Palabre.zip ici</b><span class="soft">ou clique pour le choisir. Pas besoin de l'extraire.</span></label><p class="note bad" id="ferr" role="alert" hidden></p>
       <div id="ready" hidden><h2 class="gap" id="rt"></h2><p id="rs" class="soft"></p><ul id="rn2" class="gap"></ul><div id="rw"></div><label class="ck" id="cl" hidden><input type="checkbox" id="clean"><span>Ranger le dépôt<br><small id="clt"></small></span></label><details><summary>Voir les fichiers modifiés</summary><pre id="rl"></pre></details><div class="row"><button class="go big" id="send">Publier</button><button id="cancel">Annuler</button></div><div class="bar" id="bar" hidden><i></i></div><p id="bt" class="soft gap" role="status"></p></div></section>
     <section class="p" id="follow" hidden><h2 id="ft">Publication en cours</h2><ul class="st" id="steps"></ul><div id="fend" role="status"></div></section>
-    <section class="p" id="net"><h2>Réseau Palabre</h2><p id="ns" class="soft">Vérification…</p><div id="nd" hidden><p class="gap">Le réseau relie tous les Palabre : ajouter un ami avec son pseudo, inviter par pseudo, codes qui marchent partout. Il tourne gratuitement chez Cloudflare, sans carte bancaire. À faire une seule fois :</p>
-      <ol><li><a id="nl" target="_blank" rel="noreferrer">Ouvre le réseau sur Cloudflare</a>. Crée un compte gratuit, connecte GitHub, puis clique sur le bouton de déploiement en bas, sans rien changer.</li><li>À la fin, Cloudflare affiche une adresse qui finit par <b>.workers.dev</b>. Copie-la.</li><li>Colle-la ici.</li></ol>
-      <form id="nf"><label>Adresse du réseau<input type="text" id="nu" required autocomplete="off" spellcheck="false" placeholder="palabre-reseau.ton-nom.workers.dev"></label><div class="row"><button class="go">Activer le réseau</button></div></form></div><p class="note bad" id="ne" role="alert" hidden></p><div class="row" id="nr" hidden><button id="nc">Changer l'adresse</button></div></section>
-    <section class="p"><h2>Versions en ligne</h2><table id="rel"></table></section>
+    <section class="p" id="net"><h2>Passerelle Palabre</h2><p id="ns" class="soft">Vérification…</p><div class="facts gap" id="ng"></div><div id="nd" hidden><p class="gap">La passerelle relie tous les Palabre : amis et invitations par pseudo, codes qui marchent partout, vocal, caméra et partage d'écran même quand les box bloquent. Il tourne gratuitement chez Cloudflare, sans carte bancaire. À faire une seule fois :</p>
+      <ol><li><a id="nl" target="_blank" rel="noreferrer">Ouvre la passerelle sur Cloudflare</a>. Crée un compte gratuit, connecte GitHub, puis clique sur le bouton de déploiement en bas, sans rien changer.</li><li>À la fin, Cloudflare affiche une adresse qui finit par <b>.workers.dev</b>. Copie-la.</li><li>Colle-la ici.</li></ol>
+      <form id="nf"><label>Adresse de la passerelle<input type="text" id="nu" required autocomplete="off" spellcheck="false" placeholder="palabre-reseau.ton-nom.workers.dev"></label><div class="row"><button class="go">Activer la passerelle</button></div></form></div><p class="note bad" id="ne" role="alert" hidden></p><div class="row" id="nr" hidden><button id="nc">Changer l'adresse</button></div></section>
+    <section class="p" id="vers"><h2>Versions en ligne</h2><table id="rel"></table></section>
   </div>
 </main>
 <script>
@@ -66,8 +66,8 @@ const utf = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/
 const fileOf = async (p) => { try { return utf((await gh('/contents/' + p)).content); } catch (e) { if (e.status === 404) return null; throw e; } };
 
 /* ---------- Connexion ---------- */
-$('rn').textContent = REPO; $('mk').href = `https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent('Panneau Palabre')}&description=${encodeURIComponent('Publier les mises à jour de Palabre')}&target_name=${OWN}&expires_in=90&contents=write&actions=write`;
-async function enter(k, keep) { KEY = k; REPOINFO = await gh(''); if (!REPOINFO.permissions?.push) throw err("Cette clé peut lire le dépôt, mais pas le modifier. Recrée-la avec le lien ci-dessus."); if (keep != null) { box.del('pal-cle'); box.set('pal-cle', k, keep); } show($('login'), false); show($('app')); show($('out')); await state(); net().catch(() => { $('ns').textContent = 'Impossible de vérifier le réseau pour le moment.'; }); const s = box.get('pal-suivi'); if (s) follow(JSON.parse(s)); }
+$('rn').textContent = REPO; $('mk').href = `https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent('Palabre ' + new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/[^0-9]+/g, '-'))}&description=${encodeURIComponent('Publier les mises à jour de Palabre')}&target_name=${OWN}&expires_in=90&contents=write&actions=write`;
+async function enter(k, keep) { KEY = k; REPOINFO = await gh(''); if (!REPOINFO.permissions?.push) throw err("Cette clé peut lire le dépôt, mais pas le modifier. Recrée-la avec le lien ci-dessus."); if (keep != null) { box.del('pal-cle'); box.set('pal-cle', k, keep); } show($('login'), false); show($('app')); show($('out')); show($('nav')); await state(); net().catch(() => { $('ns').textContent = 'Impossible de vérifier la passerelle pour le moment.'; }); const s = box.get('pal-suivi'); if (s) follow(JSON.parse(s)); }
 $('lf').onsubmit = async (e) => { e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; show($('lerr'), false); try { await enter($('key').value.trim(), $('keep').checked); $('key').value = ''; } catch (x) { KEY = ''; $('lerr').textContent = x.message; show($('lerr')); } b.disabled = false; };
 $('out').onclick = () => { box.del('pal-cle'); box.del('pal-suivi'); location.reload(); };
 
@@ -83,16 +83,16 @@ async function state() {
 const NET = DIR + 'docs/reseau.json', alive = async (u) => { try { const r = await fetch(u + '/sante', { cache: 'no-store' }); return (await r.json()).palabre === 'reseau'; } catch { return false; } };
 async function net() {
   const [cur, code] = await Promise.all([fileOf(NET), fileOf(DIR + 'reseau/wrangler.jsonc')]), url = cur ? JSON.parse(cur).url : ''; $('nl').href = `https://deploy.workers.cloudflare.com/?url=${encodeURIComponent(`https://github.com/${OWN}/${REPO}/tree/${REPOINFO.default_branch}/${DIR}reseau`)}`; show($('ne'), false);
-  if (!code) { $('ns').textContent = 'Publie d’abord la version 0.13.0 ci-dessus. Le réseau s’active ensuite ici.'; show($('nd'), false); show($('nr'), false); return; }
-  if (!url) { $('ns').textContent = 'Pas encore activé : les demandes d’ami par pseudo ne marchent pas encore.'; show($('nd')); show($('nr'), false); return; }
-  const on = await alive(url); $('ns').textContent = on ? `Le réseau est ouvert : ${url.slice(8)}` : `Le réseau ne répond pas (${url.slice(8)}). Regarde ton compte Cloudflare, ou recommence l’activation.`; show($('nd'), !on); show($('nr'), on);
+  if (!code) { $('ns').textContent = 'Publie d’abord la dernière version ci-dessus. La passerelle s’active ensuite ici.'; show($('nd'), false); show($('nr'), false); return; }
+  if (!url) { $('ns').textContent = 'Pas encore activé : les demandes d’ami par pseudo ne marchent pas encore.'; show($('nd')); if (!$('todo')) { const n = note(['Il reste une étape pour que les amis, les invitations et le vocal marchent partout : ', Object.assign(el('a', 'ouvrir la passerelle'), { href: '#net' }), '.']); n.id = 'todo'; $('warn').append(n); } show($('nr'), false); return; }
+  const on = await alive(url); $('ns').textContent = on ? `La passerelle est ouverte : ${url.slice(8)}` : `La passerelle ne répond pas (${url.slice(8)}). Regarde ton compte Cloudflare, ou recommence l’activation.`; show($('nd'), !on); show($('nr'), on); $('ng').replaceChildren(); if (on) { $('todo')?.remove(); const j = await fetch(url + '/etat', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (j) $('ng').replaceChildren(...[[j.enLigne, 'en ligne maintenant'], [j.comptes, 'pseudos créés']].map(([b, t]) => { const d = el('div'); d.append(el('b', String(b)), el('small', t)); return d; })); }
 }
 $('nc').onclick = () => { show($('nd')); show($('nr'), false); };
 $('nf').onsubmit = async (e) => {
   e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; show($('ne'), false);
   try {
     const m = /^(?:https:\/\/)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.workers\.dev)(?:\/.*)?$/i.exec($('nu').value.trim()); if (!m) throw err('Cette adresse ne finit pas par .workers.dev. Copie celle que Cloudflare affiche après le déploiement.'); const url = 'https://' + m[1].toLowerCase();
-    if (!(await alive(url))) throw err('Cette adresse ne répond pas comme le réseau Palabre. Si tu viens de l’ouvrir, attends une minute et réessaie.');
+    if (!(await alive(url))) throw err('Cette adresse ne répond pas comme la passerelle Palabre. Si tu viens de l’ouvrir, attends une minute et réessaie.');
     let sha; try { sha = (await gh('/contents/' + NET)).sha; } catch (x) { if (x.status !== 404) throw x; }
     const c = await post('/contents/' + NET, { message: 'Réseau Palabre', content: btoa(JSON.stringify({ url }) + '\n'), branch: REPOINFO.default_branch, ...(sha ? { sha } : {}) }, 'PUT'); $('nu').value = ''; follow({ sha: c.commit.sha, version: JSON.parse(await fileOf(DIR + 'package.json')).version }); await net();
   } catch (x) { $('ne').textContent = x.message; show($('ne')); } b.disabled = false;
@@ -170,7 +170,7 @@ function follow(job) {
   };
   paint({ envoi: 'ok' }); look();
 }
-const saved = box.get('pal-cle'); if (saved) enter(saved).catch((e) => { KEY = ''; box.del('pal-cle'); show($('app'), false); show($('out'), false); show($('login')); $('lerr').textContent = e.message; show($('lerr')); });
+const saved = box.get('pal-cle'); if (saved) enter(saved).catch((e) => { KEY = ''; box.del('pal-cle'); show($('app'), false); show($('out'), false); show($('nav'), false); show($('login')); $('lerr').textContent = e.message; show($('lerr')); });
 </script>
 </body>
 </html>

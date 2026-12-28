@@ -25,7 +25,7 @@ const V = {
     sbStop();
     for (const k of [...this.peers.keys()]) this.closePeer(k);
     for (const s of ['mic', 'cam', 'screen']) { this[s]?.getTracks().forEach((t) => { t.onended = null; t.stop(); }); this[s] = null; }
-    this.unmeter(S.me?.id); this.copy?.getTracks().forEach((t) => t.stop()); this.copy = null; this.chan = null; this.smute = false;
+    this.unmeter(S.me?.id); this.copy?.getTracks().forEach((t) => t.stop()); this.copy = null; this.chan = null; this.smute = false; Pas.run();
   },
   state() { if (this.chan) Net.fire('voice.state', { chan: this.chan, mute: this.mute, deaf: this.deaf, cam: this.cam?.id, screen: this.screen?.id }); draw.voice(); },
   // Le vumètre écoute une copie du micro : la détection marche même quand l'envoi est coupé.
@@ -85,7 +85,7 @@ const V = {
   },
   peer(uid, sid) {
     const pc = new RTCPeerConnection(this.ice);
-    const p = { pc, sid, polite: S.me.id < uid, making: false, ignore: false, streams: {}, send: new Map(), audio: new Audio(), extra: new Audio() };
+    const p = { pc, sid, polite: S.me.id < uid, making: false, ignore: false, streams: {}, dir: {}, send: new Map(), audio: new Audio(), extra: new Audio() };
     p.extra.autoplay = true; p.extra.muted = this.deaf; $('#audios').append(p.extra);
     p.audio.autoplay = true; p.audio.muted = this.quiet(uid); p.audio.volume = this.vol[uid] ?? 1; $('#audios').append(p.audio);
     const out = store.get('audio', {}).out; if (out) for (const x of [p.audio, p.extra]) x.setSinkId?.(out).catch(() => {});
@@ -99,9 +99,9 @@ const V = {
     };
     pc.ontrack = (e) => {
       const st = e.streams[0]; if (!st) return;
-      if (e.track.kind === 'audio' && (S.voice[this.chan] || []).find((x) => x.uid === uid)?.screen === st.id) p.extra.srcObject = st; else if (e.track.kind === 'audio') { p.audio.srcObject = st; this.meter(uid, st); } else { p.streams[st.id] = st; draw.stage(); }
+      if (e.track.kind === 'audio' && (S.voice[this.chan] || []).find((x) => x.uid === uid)?.screen === st.id) p.extra.srcObject = st; else if (e.track.kind === 'audio') { p.live = st; if (!p.relay) { p.audio.srcObject = st; this.meter(uid, st); } } else { p.dir[st.id] = st; if (!p.relay) { p.streams[st.id] = st; draw.stage(); } }
     };
-    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') pc.restartIce(); draw.stage(); };
+    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') pc.restartIce(); if (this.peers.get(uid) === p) Pas.state(uid, p); draw.stage(); }; Pas.watch(uid, p);
     for (const s of [this.mic, this.cam, this.screen]) if (s) for (const t of s.getTracks()) p.send.set(t, pc.addTrack(t, s));
     if (!p.polite && !this.mic) pc.addTransceiver('audio', { direction: 'recvonly' });
     return p;
@@ -119,7 +119,7 @@ const V = {
       } else if (data.ice) { try { await pc.addIceCandidate(data.ice); } catch (e) { if (!p.ignore) throw e; } }
     } catch (e) { console.warn('signal', e); }
   },
-  closePeer(uid) { const p = this.peers.get(uid); if (!p) return; this.peers.delete(uid); p.pc.close(); p.audio.srcObject = null; p.audio.remove(); p.extra.srcObject = null; p.extra.remove(); this.unmeter(uid); },
+  closePeer(uid) { const p = this.peers.get(uid); if (!p) return; this.peers.delete(uid); Pas.close(p); p.pc.close(); p.audio.srcObject = null; p.audio.remove(); p.extra.srcObject = null; p.extra.remove(); this.unmeter(uid); },
 
   /* Détection de la parole */
   meter(uid, stream) {

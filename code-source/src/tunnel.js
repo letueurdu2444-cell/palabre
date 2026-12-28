@@ -15,7 +15,7 @@ exports.start = ({ url, me, port, secret, onState = () => {} }) => {
   const down = (wait) => { clearInterval(beat); clear(); ws = null; if (ok) { ok = false; onState(false); } if (!dead) { clearTimeout(timer); timer = setTimeout(go, wait ?? Math.min(300000, 1500 * 2 ** tries++) * (0.8 + Math.random() * 0.4)); } };
   function on(b) {
     const t = b[0], id = b.readUInt32BE(1), p = b.subarray(5);
-    if (t === T.OPEN) { const c = { s: new WebSocket(`ws://127.0.0.1:${port}`, { headers: inner(JSON.parse(p).ip) }), q: [] }; cl.set(id, c); c.s.on('open', () => { c.q.forEach((x) => c.s.send(x)); c.q = null; }); c.s.on('message', (m) => send(T.TEXT, id, m)); c.s.on('error', () => {}); c.s.on('close', () => { if (cl.delete(id)) send(T.CLOSE, id); }); return; }
+    if (t === T.OPEN) { const c = { s: new WebSocket(`ws://127.0.0.1:${port}`, { headers: inner(JSON.parse(p).ip) }), q: [] }; cl.set(id, c); c.s.on('open', () => { c.q.forEach((x) => c.s.send(x)); c.q = null; }); c.s.on('message', (m) => { /* Envoi saturé : on saute du son plutôt que de prendre du retard. */ if (ws?.bufferedAmount > 400000 && m.subarray(0, 18).toString() === '{"ev":"voice.son",') return; send(T.TEXT, id, m); }); c.s.on('error', () => {}); c.s.on('close', () => { if (cl.delete(id)) send(T.CLOSE, id); }); return; }
     if (t === T.TEXT) { const c = cl.get(id); if (!c) return send(T.CLOSE, id); const m = p.toString(); if (c.q) { if (c.q.length < 50) c.q.push(m); } else if (c.s.readyState === 1) c.s.send(m); return; }
     if (t === T.CLOSE) { const c = cl.get(id); cl.delete(id); c?.s.close(); return; }
     if (t === T.REQ) {
