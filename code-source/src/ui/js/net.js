@@ -64,7 +64,7 @@ const Net = {
   },
   // Recopie le profil principal sur un serveur où l'on vient d'arriver.
   async dress(h) {
-    const m = S.me, d = { display: m.display, bio: m.bio, pron: m.pron, custom: m.custom, color: m.color, status: m.chosen, priv: m.priv, semo: m.semo, until: m.until, fx: m.fx, links: m.links };
+    const m = S.me, d = { display: m.display, bio: m.bio, pron: m.pron, custom: m.custom, color: m.color, status: m.chosen, priv: m.priv, semo: m.semo, until: m.until, fx: m.fx, cam: m.cam || undefined, links: m.links };
     for (const k of ['avatar', 'banner']) if (m[k]) try { const b = await (await fetch(this.file(m[k], this.home))).blob(); d[k] = (await this.upload(new File([b], k), null, h)).id; } catch { /* sans image */ }
     await h.req('me.update', d).catch(() => {});
   },

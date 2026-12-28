@@ -111,7 +111,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     const u = own(db.users, uid);
     if (!u) return { id: uid, name: 'inconnu', display: 'Compte supprimé', color: '#777777', status: 'offline' };
     const st = u.status || 'online', live = !u.until || u.until > Date.now();
-    return { id: u.id, name: u.name, display: u.display, color: u.color, avatar: u.avatar || null, banner: u.banner || null, pron: u.pron || '', since: u.created, bio: u.bio || '', custom: live ? u.custom || '' : '', semo: live ? u.semo || '' : '', until: live ? u.until || 0 : 0, game: online(uid) && st !== 'invisible' ? playing.get(uid) || null : null, fx: club.fx(uid, u.fx), club: !!club.card(uid), links: u.links || [], status: online(uid) && st !== 'invisible' ? st : 'offline' };
+    return { id: u.id, name: u.name, display: u.display, color: u.color, avatar: u.avatar || null, banner: u.banner || null, pron: u.pron || '', since: u.created, bio: u.bio || '', custom: live ? u.custom || '' : '', semo: live ? u.semo || '' : '', until: live ? u.until || 0 : 0, game: online(uid) && st !== 'invisible' ? playing.get(uid) || null : null, fx: club.fx(uid, u.fx), cam: u.cam || null, club: !!club.card(uid), links: u.links || [], status: online(uid) && st !== 'invisible' ? st : 'offline' };
   };
   const vSpace = (s, uid) => ({
     id: s.id, name: s.name, color: s.color, icon: s.icon, banner: s.banner, slogan: s.slogan, tags: s.tags, links: s.links, frame: s.frame, c2: s.c2, bpos: s.bpos, bnr: s.bnr, games: s.games, sounds: s.sounds, sbx: s.sbx, emojis: s.emojis, events: s.events, public: s.public, welcome: s.welcome, levels: s.levels, cmds: [...s.cmds, ...bots.cmds(s)], bots: can(s, uid, 'admin') ? s.bots : [], greet: can(s, uid, 'admin') ? s.greet || null : null, widgets: s.widgets, packs: s.packs, look: s.look, bot: s.bot, mod: can(s, uid, 'space') ? s.mod : null, desc: s.desc || '', owner: s.owner, created: s.created,
@@ -344,6 +344,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       if (d.semo !== undefined) u.semo = emo(d.semo);
       if (d.until !== undefined) u.until = Math.max(0, Number(d.until) || 0);
       if (d.fx && typeof d.fx === 'object') u.fx = { frame: FRAMES.includes(d.fx.frame) ? d.fx.frame : club.pick(uid, 'frame', d.fx.frame), name: NAMES.includes(d.fx.name) ? d.fx.name : club.pick(uid, 'name', d.fx.name), c2: color(d.fx.c2), font: club.pick(uid, 'font', d.fx.font), ban: club.pick(uid, 'ban', d.fx.ban) };
+      if (d.cam && typeof d.cam === 'object') { const c = d.cam, one = (l, v) => (l.includes(v) ? v : l[0]), n = (v, a, b, z) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : z; }, hex = (v, z) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : z); u.cam = { fr: one(CAMF, c.fr), c1: hex(c.c1, '#f0a63c'), c2: hex(c.c2, '#ef7d63'), w: n(c.w, 1, 14, 4), r: n(c.r, 0, 60, 14), sp: n(c.sp, 1, 10, 5), an: one(CAMA, c.an), ac: hex(c.ac, '#7bc88f'), am: n(c.am, 1, 10, 5), fl: one(['', 'nb', 'sepia', 'chaud', 'froid', 'vif', 'doux', 'film', 'bulle'], c.fl), nm: one(['pilule', 'centre', 'haut', 'survol'], c.nm), fit: one(['entier', 'rempli'], c.fit), em: c.em ? emo(c.em) : '' }; }
       if (Array.isArray(d.links)) u.links = d.links.map((l) => str(l, 120, 'Lien')).filter(Boolean).slice(0, 4).map((l) => (/^https?:\/\/[^\s"'<>]+$/i.test(l) ? l : fail('Un lien doit commencer par https://')));
       if (d.color !== undefined) u.color = color(d.color);
       if (d.status !== undefined && ['online', 'idle', 'dnd', 'invisible'].includes(d.status)) u.status = d.status;
@@ -654,6 +655,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     'panel.audit'(d, uid) { const s = space(d.space); need(s, uid, 'space'); return s.audit.map((a) => ({ ...a, by: label(a.by) })); },
   };
 
+  const CAMF = ['sans', 'trait', 'double', 'pointille', 'degrade', 'tournant', 'neon', 'arcenciel', 'feu', 'glace', 'pellicule', 'crayon'], CAMA = ['lueur', 'sans', 'onde', 'pulse', 'rebond', 'barres', 'tour', 'etincelles', 'vibre'];
   const FRAMES = ['anneau', 'neon', 'pointilles', 'double', 'arc', 'couronne'], NAMES = ['degrade', 'lueur', 'contour'];
   const emo = (v) => { v = str(v || '', 16, 'Emoji'); return !v || /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D]*$/u.test(v) ? v : fail('Choisis un emoji.'); };
   const slow = new Map();

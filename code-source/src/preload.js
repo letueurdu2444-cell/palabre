@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('desk', {
   prefs: call('prefs'),
   second: call('second'),
   focus: call('focus'),
+  mini: call('mini'), onEtat: (fn) => { ipcRenderer.on('etat', (_e, x) => fn(x)); },
   flash: call('flash'),
   overlay: call('overlay'),
   sources: call('sources'),

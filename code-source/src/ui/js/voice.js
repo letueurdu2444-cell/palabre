@@ -25,7 +25,7 @@ const V = {
     sbStop();
     for (const k of [...this.peers.keys()]) this.closePeer(k);
     for (const s of ['mic', 'cam', 'screen']) { this[s]?.getTracks().forEach((t) => { t.onended = null; t.stop(); }); this[s] = null; }
-    this.unmeter(S.me?.id); this.copy?.getTracks().forEach((t) => t.stop()); this.copy = null; this.chan = null; this.smute = false; Pas.run();
+    this.unmeter(S.me?.id); this.copy?.getTracks().forEach((t) => t.stop()); this.copy = null; this.chan = null; this.smute = false; Pas.run(); Mini.sync();
   },
   state() { if (this.chan) Net.fire('voice.state', { chan: this.chan, mute: this.mute, deaf: this.deaf, cam: this.cam?.id, screen: this.screen?.id }); draw.voice(); },
   // Le vumètre écoute une copie du micro : la détection marche même quand l'envoi est coupé.
@@ -39,7 +39,7 @@ const V = {
   after() { this.applyMute(); for (const [u, p] of this.peers) { p.audio.muted = this.quiet(u); p.extra.muted = this.deaf; } beep(SND.mute); this.state(); },
   async toggleCam() {
     if (this.cam) return this.stopVideo('cam');
-    try { const c = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } }); if (!this.chan) return c.getTracks().forEach((t) => t.stop()); this.startVideo('cam', c); }
+    try { const c = await camAsk(); if (!this.chan) return c.getTracks().forEach((t) => t.stop()); this.startVideo('cam', c); }
     catch { toast('Caméra introuvable ou refusée.', 'bad'); }
   },
   async shareScreen(sourceId, o = {}) {
@@ -132,9 +132,9 @@ const V = {
         m.an.getFloatTimeDomainData(m.buf); let s = 0; for (const x of m.buf) s += x * x; m.level = Math.sqrt(s / 512);
         if (m.level > 0.012) m.hold = now + 250;
         if (u === S.me?.id) { if (m.level > (store.get('audio', {}).gate || 0) / 1000) m.pass = now + 350; this.applyMute(); }
-        const on = m.hold > now && (u !== S.me?.id || this.talking()); for (const el of $$(`[data-spk="${u}"]`)) el.classList.toggle('talk', on);
+        const on = m.hold > now && (u !== S.me?.id || this.talking()); for (const el of $$(`[data-spk="${u}"]`)) el.classList.toggle('talk', on); camLevel(u, m.level, on);
       }
     }, 60);
   },
-  unmeter(uid) { const m = this.meters.get(uid); if (m) { m.src.disconnect(); this.meters.delete(uid); } $$(`[data-spk="${uid}"]`).forEach((e) => e.classList.remove('talk')); },
+  unmeter(uid) { const m = this.meters.get(uid); if (m) { m.src.disconnect(); this.meters.delete(uid); } $$(`[data-spk="${uid}"]`).forEach((e) => e.classList.remove('talk')); camLevel(uid, 0, false); },
 };

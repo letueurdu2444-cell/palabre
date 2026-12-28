@@ -104,13 +104,9 @@ const draw = {
   voice() { if (!S.me) return; this.rail(); this.side(); this.stage(); const c = chanOf(S.at.chan); if (c?.type === 'dm') chat.head(); },
   /* Grille du vocal : les vidéos sont conservées d'un rendu à l'autre. */
   stage() {
-    const g = $('#stage'); if (!g) return;
+    Mini.sync(); const g = $('#stage'); if (!g) return;
     const cid = g.dataset.chan, s = spaceOf(cid), list = S.voice[cid] || [], inside = V.chan === cid, tiles = [];
-    for (const p of list) {
-      const mine = p.uid === S.me.id, look = (id, k) => (!inside || !id ? null : mine ? V[k] : V.peers.get(p.uid)?.streams[id]);
-      if (p.screen) tiles.push({ k: p.uid + ':s', p, st: look(p.screen, 'screen'), scr: true });
-      tiles.push({ k: p.uid, p, st: look(p.cam, 'cam') });
-    }
+    tiles.push(...camTiles(cid));
     // Sans vidéo, tout le monde s'assoit en cercle.
     const ring = tiles.length > 0 && tiles.length <= 12 && !tiles.some((t) => t.st || t.scr); g.classList.toggle('ring', ring); g.style.setProperty('--n', tiles.length);
     g.classList.toggle('big', tiles.some((t) => t.scr && t.st)); g.dataset.n = Math.min(tiles.length, 9);
@@ -118,12 +114,12 @@ const draw = {
     for (const [k, e] of have) if (!keep.has(k)) e.remove();
     if (!tiles.length) g.innerHTML = '<div class="empty" data-k="_"><h2>C’est calme ici</h2><p>Rejoins le vocal, les autres verront que tu es là.</p></div>';
     tiles.forEach((t, i) => {
-      let e = have.get(t.k); if (!e) { e = document.createElement('div'); e.dataset.k = t.k; e.innerHTML = '<div class="tb"></div><div class="tl"></div>'; }
+      let e = have.get(t.k); if (!e) e = camTile(document, t.k);
       if (g.children[i] !== e) g.insertBefore(e, g.children[i] || null);
       if (ring) { const a = (i / tiles.length) * 2 * Math.PI - Math.PI / 2, one = tiles.length === 1; e.style.left = (one ? 50 : 50 + 36 * Math.cos(a)) + '%'; e.style.top = (one ? 50 : 50 + 34 * Math.sin(a)) + '%'; } else e.style.left = e.style.top = '';
-      const u = U(t.p.uid), name = nm(s, t.p.uid); e.className = 'tile' + (t.scr ? ' scr' : ''); if (s && !t.scr) { e.dataset.ctx = 'voice'; e.dataset.id = t.p.uid; }
-      const b = e.firstChild; let v = $('video', b);
-      if (t.st) { if (!v) { b.innerHTML = ''; v = document.createElement('video'); v.autoplay = v.playsInline = v.muted = true; v.dataset.act = 'full'; v.title = 'Cliquer pour agrandir'; b.append(v); } if (v.srcObject !== t.st) v.srcObject = t.st; v.classList.toggle('flip', !t.scr && t.p.uid === S.me.id); }
+      const u = U(t.p.uid), name = nm(s, t.p.uid); e.className = `tile${t.scr ? ' scr' : ''}${+e.dataset.v ? ' parle' : ''}`; camDress(e, t.p.uid, t.scr); if (s && !t.scr) { e.dataset.ctx = 'voice'; e.dataset.id = t.p.uid; }
+      const b = $('.tb', e);
+      if (t.st) { const v = camVideo(b, t); v.dataset.act = 'full'; v.title = 'Cliquer pour agrandir'; }
       else b.innerHTML = t.scr ? `<div class="wait">${ic('monitor-up', 34)}<span>${inside ? 'Connexion au partage…' : 'Rejoins le vocal pour voir l’écran'}</span></div>` : av(u, 84);
       const conn = V.peers.get(t.p.uid)?.relay ? 'connected' : V.peers.get(t.p.uid)?.pc.connectionState, off = t.p.mute || t.p.deaf || t.p.smute;
       e.lastChild.innerHTML = `${off ? ic(t.p.deaf ? 'headphone-off' : 'mic-off', 14) : ''}<span>${esc(t.scr ? 'Écran de ' + name : name)}</span>${t.scr ? '' : `<small>${clock(t.p.at, ofChan(cid)?._h)}</small>${u.game ? gLogo(u, 18) : ''}`}${inside && t.p.uid !== S.me.id && conn === 'connecting' ? '<small>connexion…</small>' : conn === 'failed' ? '<small>connexion impossible</small>' : ''}`;
@@ -133,7 +129,7 @@ const draw = {
       ? `${btn('mute', off ? 'mic-off' : 'mic', 'Micro', '', 'rb ' + (off ? 'red' : ''))}${btn('deaf', V.deaf ? 'headphone-off' : 'headphones', 'Son', '', 'rb ' + (V.deaf ? 'red' : ''))}${btn('cam', V.cam ? 'video' : 'video-off', 'Caméra', '', 'rb ' + (V.cam ? 'lit' : ''))}${btn('screen', V.screen ? 'monitor-x' : 'monitor-up', "Partage d'écran", '', 'rb ' + (V.screen ? 'lit' : ''))}${btn('board', 'music', 'Boîte à sons', '', 'rb')}${btn('hang', 'phone-off', 'Quitter', '', 'rb hang')}`
       : `<button class="b go" data-act="joinVoice" data-id="${cid}">${ic('phone')} Rejoindre le vocal</button>`;
   },
-  main() { this.main0(); dress(chanOf(S.at.chan)); },
+  main() { this.main0(); Mini.sync(); dress(chanOf(S.at.chan)); },
   main0() {
     const c = chanOf(S.at.chan), m = $('#main'); chat.cid = null;
     if (!c) { if (S.at.space === 'dm') return this.friends(); m.innerHTML = '<div class="empty"><h2>Aucun salon ici</h2><p>Crée un premier salon depuis le menu du serveur.</p></div>'; return; }

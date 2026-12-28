@@ -1,5 +1,5 @@
 'use strict';
-const { app, net, BrowserWindow, ipcMain, Tray, Menu, shell, session, desktopCapturer, Notification, nativeImage, dialog } = require('electron');
+const { app, net, BrowserWindow, ipcMain, Tray, Menu, shell, session, desktopCapturer, Notification, nativeImage, dialog, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -46,6 +46,11 @@ function startHost() {
   return hosting;
 }
 
+function miniPlace(w) {
+  const c = w.miniCfg || {}, a = screen.getDisplayMatching(w.getBounds()).workArea, [W, H] = { petite: [230, 170], grande: [500, 350] }[c.size] || [340, 245], o = prefs.mini;
+  if (c.pos === 'libre' && o && screen.getAllDisplays().some((d) => o.x + o.width > d.workArea.x + 40 && o.x < d.workArea.x + d.workArea.width - 40 && o.y >= d.workArea.y - 10 && o.y < d.workArea.y + d.workArea.height - 40)) return { x: o.x, y: o.y, width: o.width, height: o.height };
+  const p = c.pos || 'bd'; return { width: W, height: H, x: p.endsWith('g') ? a.x + 16 : a.x + a.width - W - 16, y: p.startsWith('h') ? a.y + 16 : a.y + a.height - H - 16 };
+}
 function makeWindow(partition) {
   const w = new BrowserWindow({
     width: 1280, height: 800, minWidth: 940, minHeight: 600, show: false, title: 'Palabre', icon: ICON,
@@ -61,7 +66,11 @@ function makeWindow(partition) {
     const src = picks.get(w.webContents.id); picks.delete(w.webContents.id);
     if (src) cb(src.audio && process.platform === 'win32' ? { video: src.source, audio: 'loopback' } : { video: src.source }); else cb({});
   });
-  w.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  /* Mini-fenêtre de la caméra : une page vide, dessinée par Palabre lui-même. Rien d'autre ne peut s'y ouvrir. */
+  const tell = (x) => { if (!w.isDestroyed()) w.webContents.send('etat', x); }; w.on('minimize', () => tell({ min: true })); w.on('hide', () => tell({ min: true })); w.on('restore', () => tell({ min: false })); w.on('show', () => tell({ min: false })); w.on('blur', () => tell({ focus: false })); w.on('focus', () => tell({ focus: true, min: false }));
+  w.webContents.on('did-create-window', (m) => { w.mini = m; m.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); m.webContents.on('will-navigate', (e) => e.preventDefault()); m.setMenu?.(null); const c = w.miniCfg || {}; if (c.top !== false) m.setAlwaysOnTop(true, 'screen-saver'); m.setOpacity(Math.max(0.3, (c.op ?? 100) / 100)); m.showInactive(); const keep = () => { if (!m.isDestroyed()) { prefs.mini = m.getBounds(); savePrefs(); } }; let t = 0; for (const e of ['move', 'resize']) m.on(e, () => { clearTimeout(t); t = setTimeout(keep, 400); }); m.on('closed', () => { clearTimeout(t); if (w.mini === m) w.mini = null; }); });
+  w.on('closed', () => { if (w.mini && !w.mini.isDestroyed()) w.mini.destroy(); });
+  w.webContents.setWindowOpenHandler(({ url, frameName }) => { if (url === 'about:blank' && frameName === 'palabre-mini' && !w.mini) return { action: 'allow', overrideBrowserWindowOptions: { ...miniPlace(w), minWidth: 150, minHeight: 110, frame: false, titleBarStyle: 'default', titleBarOverlay: false, show: false, skipTaskbar: true, minimizable: false, maximizable: false, fullscreenable: false, resizable: true, backgroundColor: '#0b1716', title: 'Palabre', icon: ICON } }; if (/^https?:\/\//i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   w.webContents.on('will-navigate', (e) => e.preventDefault());
   w.webContents.on('context-menu', (_e, p) => {
     const items = [];
@@ -190,6 +199,7 @@ handle('lan', () => {
 handle('prefs', (d) => { if (typeof d?.tray === 'boolean') prefs.tray = d.tray; if (typeof d?.login === 'boolean') app.setLoginItemSettings({ openAtLogin: d.login, path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath }); savePrefs(); return info(); });
 handle('second', () => { if (!app.isPackaged) openSecond(); });
 handle('focus', (_d, w) => { w.show(); if (w.isMinimized()) w.restore(); w.focus(); });
+handle('mini', (d, w) => { const c = d && typeof d === 'object' ? d : {}, was = w.miniCfg || {}; w.miniCfg = { pos: String(c.pos), size: String(c.size), op: Number(c.op) || 100, top: c.top !== false }; const m = w.mini; if (!m || m.isDestroyed()) return; m.setOpacity(Math.max(0.3, w.miniCfg.op / 100)); m.setAlwaysOnTop(w.miniCfg.top, 'screen-saver'); if (was.pos !== w.miniCfg.pos || was.size !== w.miniCfg.size) m.setBounds(miniPlace(w)); });
 handle('flash', (_d, w) => { if (!w.isFocused()) w.flashFrame(true); });
 handle('overlay', (d, w) => { try { w.setTitleBarOverlay({ color: String(d.color), symbolColor: String(d.symbol), height: 45 }); } catch { /* selon l'OS */ } });
 handle('openData', () => { fs.mkdirSync(dataDir(), { recursive: true }); shell.openPath(dataDir()); });
