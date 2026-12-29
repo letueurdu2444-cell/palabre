@@ -24,7 +24,7 @@ function skin(el, d, h, url = {}) {
   if (img) { const x = k.querySelector('.di'); x.style.backgroundImage = `url("${img}")`; x.style.opacity = (d.see ?? 35) / 100; x.style.filter = d.blur ? `blur(${d.blur}px)` : ''; } el.prepend(k);
 }
 function dress(c) {
-  const m = $('#main'); if (!m) return; const p = c?.type === 'thread' ? chanOf(c.parent) : c, d = store.get('look', {}).deco === false ? null : p?.deco, h = p && hx(p); skin(m, d, h);
+  const m = $('#main'); if (!m) return; const p = c?.type === 'thread' ? chanOf(c.parent) : c, d = store.get('look', {}).deco === false ? null : p?.deco, h = p && hx(p); skin(m, d, h); myFx(m, d);
   const t = $('.mhead', m); if (t) { t.classList.toggle('ban', !!d?.banner); t.style.backgroundImage = d?.banner ? `linear-gradient(#0008,#0002 55%,#0007),url("${Net.file(d.banner, h)}")` : ''; }
 }
 const topBar = (c, x = '') => `<div class="mhead">${chIcon(c)}<h1>${esc(c.name)}</h1><span class="topic">${esc(c.topic)}</span>${x}${can(curSpace(), 'channels') ? btn('editChan', 'paintbrush', 'Modifier ce salon', `data-id="${c.id}"`) : ''}</div>`;

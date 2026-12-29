@@ -30,7 +30,7 @@ const color = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : COLORS[crypto.random
 const scrypt = (pw, salt) => new Promise((ok, ko) => crypto.scrypt(pw, salt, 32, (e, k) => (e ? ko(e) : ok(k.toString('hex')))));
 const own = (o, k) => (typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 
-async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries = 10, scan = null, gap }) {
+async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries = 10, scan = null, gap, tickMs }) {
   const filesDir = path.join(dataDir, 'files');
   fs.mkdirSync(filesDir, { recursive: true });
   const dbPath = path.join(dataDir, 'db.json');
@@ -114,7 +114,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     return { id: u.id, name: u.name, display: u.display, color: u.color, avatar: u.avatar || null, banner: u.banner || null, pron: u.pron || '', since: u.created, bio: u.bio || '', custom: live ? u.custom || '' : '', semo: live ? u.semo || '' : '', until: live ? u.until || 0 : 0, game: online(uid) && st !== 'invisible' ? playing.get(uid) || null : null, fx: club.fx(uid, u.fx), cam: u.cam || null, club: !!club.card(uid), links: u.links || [], status: online(uid) && st !== 'invisible' ? st : 'offline' };
   };
   const vSpace = (s, uid) => ({
-    id: s.id, name: s.name, color: s.color, icon: s.icon, banner: s.banner, slogan: s.slogan, tags: s.tags, links: s.links, frame: s.frame, c2: s.c2, bpos: s.bpos, bnr: s.bnr, games: s.games, sounds: s.sounds, sbx: s.sbx, emojis: s.emojis, events: s.events, public: s.public, welcome: s.welcome, levels: s.levels, cmds: [...s.cmds, ...bots.cmds(s)], bots: can(s, uid, 'admin') ? s.bots : [], greet: can(s, uid, 'admin') ? s.greet || null : null, widgets: s.widgets, packs: s.packs, look: s.look, bot: s.bot, mod: can(s, uid, 'space') ? s.mod : null, desc: s.desc || '', owner: s.owner, created: s.created,
+    id: s.id, name: s.name, color: s.color, icon: s.icon, banner: s.banner, slogan: s.slogan, tags: s.tags, links: s.links, frame: s.frame, c2: s.c2, bpos: s.bpos, bnr: s.bnr, games: s.games, sounds: s.sounds, sbx: s.sbx, emojis: s.emojis, events: s.events, public: s.public, welcome: s.welcome, levels: s.levels, cmds: [...s.cmds, ...grands.cmds(s), ...bots.cmds(s)], bots: can(s, uid, 'admin') ? s.bots : [], greet: can(s, uid, 'admin') ? s.greet || null : null, big: can(s, uid, 'admin') ? s.big || {} : null, widgets: s.widgets, packs: s.packs, look: s.look, bot: s.bot, mod: can(s, uid, 'space') ? s.mod : null, desc: s.desc || '', owner: s.owner, created: s.created,
     ...garde.view(s, uid), ...club.view(s, uid), channels: s.channels.filter((c) => seesChan(s, c, uid)).map((c) => salon.view(s, c, uid)),
   });
   const vMsg = (m) => {
@@ -206,13 +206,13 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       pushSpace(s);
       const first = s.channels.find((c) => c.id === s.welcome.chan && c.type === 'text') || s.channels.find((c) => c.type === 'text' && !c.roles.length);
       if (first && s.welcome.on && !accueil.takes(s, uid)) post({ chan: first.id, by: uid, text: s.welcome.text, system: 'join' }, { s, c: first });
-      accueil.join(s, uid, inv?.by); bots.fire(s, 'join', { uid });
+      accueil.join(s, uid, inv?.by); grands.join(s, uid); bots.fire(s, 'join', { uid });
       toUser(uid, 'voiceAll', ready(uid).voice);
     }
     return s;
   };
   const dropMember = (s, uid, why = 'left') => {
-    const joined = s.members[uid]?.joined; setImmediate(() => { if (!own(db.spaces, s.id)) return; accueil.leave(s, uid, why, joined); bots.fire(s, 'leave', { uid }); });
+    const joined = s.members[uid]?.joined; setImmediate(() => { if (!own(db.spaces, s.id)) return; accueil.leave(s, uid, why, joined); grands.leave(s); bots.fire(s, 'leave', { uid }); });
     delete s.members[uid];
     toUser(uid, 'space.gone', { id: s.id });
     voiceCheck(s); pushSpace(s);
@@ -547,13 +547,13 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       if (typeof d.reply === 'string' && (db.messages[d.chan] || []).some((x) => x.id === d.reply)) m.reply = d.reply;
       m.mentions = mentionsIn(text, f, uid);
       if (f.s && f.c.slow) slow.set(d.chan + uid, Date.now());
-      const sent = post(m, f); plus.after(sent, f); bots.onMessage(sent, f); return { id: sent.id };
+      const sent = post(m, f); if (!grands.onMessage(sent, f)) { plus.after(sent, f); bots.onMessage(sent, f); } return { id: sent.id };
     },
     'msg.edit'(d, uid) {
       const { f, m } = getMsg(d, uid); if (m.by !== uid || m.system || m.fwd || m.game) fail('Tu ne peux modifier que tes messages.');
       if (f.s) { if (!canWrite(f.s, f.c, uid)) fail('Tu ne peux pas écrire ici.'); moderate(f.s, uid, String(d.text || '')); }
       m.text = str(d.text, 4000, 'Message', m.files.length || m.poll ? 0 : 1); m.edited = Date.now(); m.mentions = mentionsIn(m.text, f, uid);
-      toChan(f, 'msg.up', vMsg(m));
+      toChan(f, 'msg.up', vMsg(m)); if (f.s?.big) grands.guard(m, f, true);
     },
     'msg.delete'(d, uid) {
       const { f, m, list, i } = getMsg(d, uid);
@@ -614,7 +614,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       const ring = f.dm && !voice.get(d.chan).size;
       voice.get(d.chan).set(uid, { uid, sid: c.sid, mute: !!d.mute, deaf: !!d.deaf, cam: null, screen: null, smute: !!smute, at: Date.now() });
       pushVoice(d.chan);
-      if (f.s) setImmediate(() => bots.fire(f.s, 'voice', { uid, f, sid: c.sid }));
+      if (f.s) setImmediate(() => { if (!grands.onVoice(f.s, uid, d.chan, c.sid)) bots.fire(f.s, 'voice', { uid, f, sid: c.sid }); });
       if (ring) f.dm.users.forEach((u) => u !== uid && toUser(u, 'ring', { chan: d.chan, from: uid }));
       return { sid: c.sid };
     },
@@ -669,8 +669,11 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   const sons = require('./sons')({ fail, str, space, isMember, ownFile, audit, pushSpace, limited, live, quiet, access, toUser });
   const bots = require('./bots')({ db, fail, str, id, own, space, need, can, rank, audit, pushSpace, access, post, limited, save, SAFE: plus.SAFE, isMember, toUser, toConn, conns, voice, removeChan, dropMember, toChan, vMsg, dropFiles, color, ownFile, seesChan, xpLevel: plus.xpLevel, fix, mentionsIn, voiceCheck, salon, emo });
   const accueil = require('./accueil')({ db, fail, str, own, space, can, audit, pushSpace, post, toUser, toChan, dropFiles, color, ownFile, emo, rank, SAFE: plus.SAFE, mentionsIn, salon, isMember, limited, save });
+  /* Fichier écrit par un bot (copie d'une demande de support). */
+  const addFile = (name, type, buf, by) => { const fid = id() + crypto.randomBytes(8).toString('hex'); fs.writeFileSync(path.join(filesDir, fid), buf); db.files[fid] = { id: fid, name, size: buf.length, type, by }; return { id: fid, name, size: buf.length, type }; };
+  const grands = require('./grands')({ db, fail, str, id, own, space, need, can, rank, audit, pushSpace, access, post, limited, save, SAFE: plus.SAFE, isMember, toUser, toConn, conns, voice, removeChan, dropMember, toChan, vMsg, dropFiles, color, ownFile, xpLevel: plus.xpLevel, fix, mentionsIn, voiceCheck, salon, emo, addFile, online, moderate, pushVoice, tick: tickMs });
   plus.onLevel = (s, uid, lvl, f) => bots.fire(s, 'level', { uid, lvl, f }); salon.onPass = (s, uid, f) => bots.fire(s, 'pass', { uid, f });
-  Object.assign(ops, club.ops, garde.ops, sons.ops, more.ops, plus.ops, salon.ops, bots.ops, accueil.ops);
+  Object.assign(ops, club.ops, garde.ops, sons.ops, more.ops, plus.ops, salon.ops, bots.ops, accueil.ops, grands.ops);
 
   /* ---------- HTTP : fichiers ---------- */
   const INLINE = /^(image\/(png|jpeg|gif|webp|avif)|audio\/[\w.+-]+|video\/(mp4|webm|ogg|quicktime))$/;
@@ -788,7 +791,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       delete db.users[uid].hash; delete db.users[uid].salt; saveNow(); return true;
     },
     setRelay: (r) => { relay = r; }, flush: saveNow, setList: garde.setList, setClub: club.setCfg,
-    close() { clearInterval(beat); garde.stop(); more.stop(); plus.stop(); bots.stop(); accueil.stop(); saveNow(); for (const ws of wss.clients) ws.terminate(); return new Promise((ok) => server.close(ok)); },
+    close() { clearInterval(beat); garde.stop(); more.stop(); plus.stop(); bots.stop(); accueil.stop(); grands.stop(); saveNow(); for (const ws of wss.clients) ws.terminate(); return new Promise((ok) => server.close(ok)); },
   };
 }
 

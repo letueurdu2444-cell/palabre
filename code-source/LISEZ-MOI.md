@@ -66,6 +66,8 @@ Sur un serveur neuf, le premier compte connecté entre sans invitation : connect
 - `src/ui/js/passe.js` : passerelle vocale, utilisée quand la liaison directe échoue
 - `src/server/accueil.js`, `src/ui/js/accueil.js` : bot d'accueil (arrivées, retours, départs)
 - `src/ui/js/camera.js` : contours, animations de voix et mini-fenêtre
+- `src/ui/js/schemas.js` : liste des réglages des 9 bots complets ; `src/server/grands.js` les fait marcher, `src/ui/js/grands.js` les affiche
+- `src/ui/js/ambiance.js` : ambiances, thème jour et nuit, réglages des messages
 - `src/tunnel.js` : liaison entre ce PC et le réseau
 - `src/lan.js` : découverte des serveurs du réseau local
 - `src/ui/js/net.js` : connexions aux différents serveurs

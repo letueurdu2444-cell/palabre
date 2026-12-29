@@ -8,7 +8,7 @@
 const crypto = require('crypto'), { check, racist } = require('../guard/mots');
 const MAX = 10, KEEP = 365 * 864e5, GAP = 60000;
 const KINDS = { sexuel: 'contenu à caractère sexuel', raciste: 'propos racistes', mauvais: 'mauvais comportement', autre: 'autre raison' };
-const SAY = /^(msg\.(send|edit)|thread\.create|card\.(add|set)|event\.create|member\.nick|later\.add)$/, BUILD = /^(space\.(update|images)|channel\.(create|update)|role\.(create|update)|emoji\.add|sound\.(add|edit)|bot\.save|greet\.save|cmd\.set|widgets\.set)$/;
+const SAY = /^(msg\.(send|edit)|thread\.create|card\.(add|set)|event\.create|big\.form|member\.nick|later\.add)$/, BUILD = /^(space\.(update|images)|channel\.(create|update)|role\.(create|update)|emoji\.add|sound\.(add|edit)|bot\.save|greet\.save|big\.save|cmd\.set|widgets\.set)$/;
 module.exports = (x) => {
   const { db, Err, fail, own, id, str, space, isMember, can, conns, toUser, pushSpace, audit, label, dropMember, vUser, findChan, getMsg, voiceCheck, seesChan, post, save } = x;
   const G = (db.guard ||= { strikes: {}, bans: {}, salt: crypto.randomBytes(16).toString('hex') }); let list = { bannis: [], debloques: [] };
@@ -52,14 +52,14 @@ module.exports = (x) => {
   };
   /* Sanction du propriétaire : elle compte dans les 10 seulement si l'analyse la confirme. */
   const judge = (s, by, uid, kind) => { if (s.owner !== by) return { ok: false, n: live(uid).length }; const l = proof(s, uid, kind, true); if (!l.length) return { ok: false, n: live(uid).length }; return { ok: true, n: count(uid, KINDS[kind], s, true) }; };
-  const texts = (v, out = [], deep = 0) => { if (typeof v === 'string') out.push(v); else if (v && typeof v === 'object' && deep < 5) for (const y of Object.values(v)) texts(y, out, deep + 1); return out; };
+  const texts = (v, out = [], deep = 0) => { if (typeof v === 'string') out.push(v); else if (v && typeof v === 'object' && deep < 10) for (const y of Object.values(v)) texts(y, out, deep + 1); return out; };
   const worst = (l) => (l.includes('A') ? 'A' : l.includes('X') ? 'X' : l.includes('B') ? 'B' : '');
   const what = (f) => (f?.type?.startsWith('video/') ? 'vidéo à caractère sexuel' : 'image à caractère sexuel');
   /* Passage obligé avant chaque action qui publie quelque chose. */
   const gate = (op, d, uid) => {
     const me = op === 'me.update', say = SAY.test(op), build = BUILD.test(op); if (!me && !say && !build) return;
     let s = null, c = null; if (!me) { s = d.space && own(db.spaces, d.space); if (d.chan) { const f = findChan(d.chan); s ||= f?.s; c = f?.c || null; } if (!s || !s.safe || !isMember(s, uid)) return; if (say && !seen(s, c)) return; }
-    const { chan: _c, id: _i, space: _s, ...rest } = d, all = texts(rest), files = all.map((t) => own(db.files, t)).filter(Boolean); if (d.fwd && op === 'msg.send') { const { m } = getMsg(d.fwd, uid); all.push(m.text); for (const f of m.files) if (db.files[f.id]) files.push(db.files[f.id]); }
+    const { chan: _c, id: _i, space: _s, ...rest0 } = d, rest = op === 'big.save' && rest0.bot ? { ...rest0, bot: { ...rest0.bot, wordL: '' } } : rest0, all = texts(rest), files = all.map((t) => own(db.files, t)).filter(Boolean); if (d.fwd && op === 'msg.send') { const { m } = getMsg(d.fwd, uid); all.push(m.text); for (const f of m.files) if (db.files[f.id]) files.push(db.files[f.id]); }
     const img = worst(files.map((f) => f.nsfw || '')), bad = files.find((f) => f.nsfw === 'A'), txt = worst([...all.map(check), op === 'msg.send' || op === 'msg.edit' ? check(all.join(' ')) : '']);
     if (img === 'A') { if (s && !me) strike(uid, what(bad), s); fail('Cette image est à caractère sexuel : elle est refusée.'); }
     if (txt === 'A') { if (say) strike(uid, 'propos à caractère sexuel', s); fail('Refusé : ce texte contient des propos à caractère sexuel.'); }
@@ -71,7 +71,7 @@ module.exports = (x) => {
   return {
     minor, minorIn, place, judge, seen, stop: () => soon.forEach(clearTimeout),
     /* Un mineur ne voit pas les anciens échanges entre adultes. */
-    veil(v, uid, s) { if (!s || !minorIn(s, uid) || v.by === uid) return v; if (check(v.text) || v.files.some((f) => db.files[f.id]?.nsfw) || (v.poll && check([v.poll.q, ...v.poll.opts.map((o) => o.t)].join(' ')))) { const { poll, sticker, ...o } = v; return { ...o, text: '*Message masqué : réservé aux adultes.*', files: [], replyTo: null }; } if (v.replyTo && check(v.replyTo.text)) return { ...v, replyTo: { ...v.replyTo, text: 'Message masqué' } }; return v; },
+    veil(v, uid, s) { if (!s || !minorIn(s, uid) || v.by === uid) return v; if (check(v.text) || (v.pan && check(v.pan.t + ' ' + v.pan.x)) || v.files.some((f) => db.files[f.id]?.nsfw) || (v.poll && check([v.poll.q, ...v.poll.opts.map((o) => o.t)].join(' ')))) { const { poll, sticker, pan, ...o } = v; return { ...o, text: '*Message masqué : réservé aux adultes.*', files: [], replyTo: null }; } if (v.replyTo && check(v.replyTo.text)) return { ...v, replyTo: { ...v.replyTo, text: 'Message masqué' } }; return v; },
  age, gate, banned, NO, dirty: (t) => check(t) === 'A', setList: (l) => { list = l; for (const uid of l.debloques) if (own(G.bans, uid)) { delete G.bans[uid]; delete G.strikes[uid]; } for (const uid of l.bannis) for (const c of conns.get(uid) || []) if (banned(uid)) c.ws.close(); save(); },
     /* Ce que chacun voit : le rôle Mineur et les signalements restent réservés à l'équipe. */
     view(s, uid) { const team = ['roles', 'kick', 'ban', 'timeout'].some((p) => can(s, uid, p)), hid = new Set(s.roles.filter((r) => r.hidden).map((r) => r.id)); return { safe: s.safe, alerts: s.owner === uid ? s.alerts : [], roles: s.roles.filter((r) => !r.hidden || team || own(s.members, uid)?.roles.includes(r.id)), members: Object.fromEntries(Object.entries(s.members).map(([u, m]) => { const { minor: k, warns, ok, ...o } = m; return [u, { ...o, roles: team || u === uid ? m.roles : m.roles.filter((r) => !hid.has(r)), ...(s.owner === uid ? { minor: k, warns } : {}), ...(u === uid ? { ok } : {}) }]; })) }; },
