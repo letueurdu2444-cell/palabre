@@ -169,7 +169,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
     const v = {};
     for (const cid of voice.keys()) { const f = findChan(cid); if (f && audience(f).includes(uid)) v[cid] = vVoice(cid); }
     const fr = more.vFriends(uid);
-    return { server: db.server, relay, passe: 1, now: Date.now(), since: Object.fromEntries(started), me: { ...vUser(uid), ...mine(uid), chosen: db.users[uid].status || 'online', priv: db.users[uid].priv || {} }, friends: fr.map, users: [...new Map([...[...contacts(uid)].map(vUser), ...fr.users].map((u) => [u.id, u])).values()], spaces, dms, unread: unread(uid), voice: v };
+    return { server: db.server, relay, passe: 2, now: Date.now(), since: Object.fromEntries(started), me: { ...vUser(uid), ...mine(uid), chosen: db.users[uid].status || 'online', priv: db.users[uid].priv || {} }, friends: fr.map, users: [...new Map([...[...contacts(uid)].map(vUser), ...fr.users].map((u) => [u.id, u])).values()], spaces, dms, unread: unread(uid), voice: v };
   };
 
   /* ---------- Vocal ---------- */
@@ -352,6 +352,12 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       pushUser(uid); toUser(uid, 'me', { ...vUser(uid), ...mine(uid), chosen: u.status, priv: u.priv || {} });
     },
 
+    /* Liste des serveurs de la personne, partagée entre son PC et son téléphone. Un serveur quitté ne revient pas. */
+    'me.hosts'(d, uid) {
+      const u = db.users[uid], ok = (l) => (Array.isArray(l) ? l : []).filter((h) => /^h[a-f0-9]{30}$/.test(h)).slice(0, 100), on = new Set(u.hosts || []), off = new Set(u.hostsOff || []);
+      for (const h of ok(d.sync)) if (!off.has(h)) on.add(h); for (const h of ok(d.add)) { on.add(h); off.delete(h); } for (const h of ok(d.del)) { on.delete(h); off.add(h); }
+      u.hosts = [...on].slice(-100); u.hostsOff = [...off].slice(-200); const r = { hosts: u.hosts, off: u.hostsOff }; if (d.add || d.del) toUser(uid, 'hosts', r); return r;
+    },
     'me.game'(d, uid, c) {
       limited(c, 'jeu', 12, 60000); if (!d.name) { if (playing.delete(uid)) pushUser(uid); return null; }
       const name = str(d.name, 60, 'Jeu', 1), b = /^data:image\/png;base64,([A-Za-z0-9+/=]{20,60000})$/.exec(d.icon || ''); let icon = '';
@@ -612,7 +618,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
       voiceLeave(uid);
       if (!voice.has(d.chan)) voice.set(d.chan, new Map());
       const ring = f.dm && !voice.get(d.chan).size;
-      voice.get(d.chan).set(uid, { uid, sid: c.sid, mute: !!d.mute, deaf: !!d.deaf, cam: null, screen: null, smute: !!smute, at: Date.now() });
+      voice.get(d.chan).set(uid, { uid, sid: c.sid, mute: !!d.mute, deaf: !!d.deaf, cam: null, screen: null, smute: !!smute, ...(d.simple ? { simple: true } : {}), at: Date.now() });
       pushVoice(d.chan);
       if (f.s) setImmediate(() => { if (!grands.onVoice(f.s, uid, d.chan, c.sid)) bots.fire(f.s, 'voice', { uid, f, sid: c.sid }); });
       if (ring) f.dm.users.forEach((u) => u !== uid && toUser(u, 'ring', { chan: d.chan, from: uid }));
@@ -734,7 +740,7 @@ async function createServer({ dataDir, port = 4780, host = '0.0.0.0', portTries 
   /* Passerelle vocale : seulement entre personnes présentes dans le même vocal, sans réponse ni trace. */
   const pass = (d, c) => {
     const m = voice.get(d.chan), me = m?.get(c.uid); if (!me || me.sid !== c.sid || typeof d.x !== 'string' || d.x.length > 240000) return; const now = Date.now(); if (!(now - c.pt < 1000)) { c.pt = now; c.pn = 0; } if ((c.pn += d.x.length) > 1500000) return;
-    let k; if (d.k === 'a') { if (me.mute || me.deaf || me.smute) return; k = { k: 'a', n: +d.n, x: d.x, r: +d.r, c: +d.c, t: +d.t }; } else if (d.k === 'v' && d.id && (d.id === me.cam || d.id === me.screen)) k = { k: 'v', id: d.id, n: +d.n, key: !!d.key, x: d.x, t: +d.t }; else return;
+    let k; if (d.k === 'a') { if (me.mute || me.deaf || me.smute) return; k = { k: 'a', n: +d.n, x: d.x, r: +d.r, c: +d.c, t: +d.t, ...(d.f === 'p' ? { f: 'p' } : {}) }; } else if (d.k === 'v' && d.id && (d.id === me.cam || d.id === me.screen)) k = { k: 'v', id: d.id, n: +d.n, key: !!d.key, x: d.x, t: +d.t, ...(d.f === 'j' ? { f: 'j' } : {}) }; else return;
     const msg = JSON.stringify({ ev: 'voice.son', d: { from: c.uid, sid: c.sid, d: k } }); for (const u of (Array.isArray(d.to) ? d.to : []).slice(0, 99)) { const to = m.get(u); if (!to || u === c.uid || (k.k === 'a' && to.deaf)) continue; for (const o of conns.get(u) || []) if (o.sid === to.sid && o.ws.readyState === 1 && o.ws.bufferedAmount < 400000) o.ws.send(msg); }
   };
   /* Adresse réelle, transmise par le tunnel de ce PC (lui seul connaît la clé). */

@@ -1358,3 +1358,9 @@ Polices du Club (SIL Open Font License 1.1, https://openfontlicense.org)
 - bungee : Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
 - righteous : Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
 - creepster : Copyright (c) 2011, Font Diner, Inc (diner@fontdiner.com),
+
+
+Téléphone et QR code :
+@noble/curves, @noble/hashes (c) Paul Miller, licence MIT
+qrcode-generator (c) Kazuhiko Arase, licence MIT
+jsQR (c) Cosmo Wolfe, licence Apache 2.0

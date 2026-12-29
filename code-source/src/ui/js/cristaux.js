@@ -5,7 +5,7 @@ const CRISTAL = { frame: { cristal: 'Cristal', givre: 'Givre', jade: 'Jade', gre
 let CR = null, crTab = 'q';
 const crDo = (op, d = {}) => desk.quetes({ op, uid: S.me.id, minor: !!S.acct.minor, main: !S.info.dev || !window.isSecond, ...d }), owns = (k) => Object.fromEntries(Object.entries(CRISTAL[k]).filter(([v]) => CR?.own.includes(k + ':' + v)));
 const crLoad = async () => { if (!S.me) return; CR = await crDo('state'); draw.me(); crDraw(); };
-const crBtn = () => (S.me ? `<button class="crb" data-act="cristaux" title="Cristaux et quêtes">${cri(17)}<b>${CR?.bal ?? 0}</b></button>` : '');
+const crBtn = () => (S.me && !window.MOB ? `<button class="crb" data-act="cristaux" title="Cristaux et quêtes">${cri(17)}<b>${CR?.bal ?? 0}</b></button>` : '');
 const SITEICO = { YouTube: 'https://www.youtube.com/favicon.ico', Twitch: 'https://www.twitch.tv/favicon.ico' };
 const qArt = (q) => (q.img ? `<img class="qa" src="${esc(q.img)}" alt="" data-fb="gamepad-2">` : `<div class="qa qs">${q.ico ? `<img src="${esc(q.ico)}" alt="" data-fb="gamepad-2">` : q.site ? `<img src="${SITEICO[q.site]}" alt="" data-fb="${q.k === 'live' ? 'radio' : 'play'}">` : ic(q.k === 'vocal' ? 'mic' : 'gamepad-2', 40)}<b>${q.k === 'vocal' ? 'Vocal' : q.site || esc(q.name)}</b></div>`);
 document.addEventListener('error', (e) => { const i = e.target; if (i.tagName !== 'IMG' || !i.dataset.fb) return; const d = document.createElement('div'); d.className = i.className ? i.className + ' qs' : ''; d.innerHTML = ic(i.dataset.fb, 40); i.replaceWith(d); }, true);

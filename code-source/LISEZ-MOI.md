@@ -1,4 +1,4 @@
-# Palabre 0.12.0
+# Palabre 0.18.0
 
 Messagerie, vocal, caméra et partage d'écran, avec un serveur intégré à l'application.
 
@@ -8,6 +8,12 @@ Le dépôt GitHub contient le dossier `code-source` et, à la racine, `.github/w
 Pour publier : dépose le dossier `code-source` entier (Add file, Upload files) avec un nouveau numéro de version dans `package.json`.
 GitHub met le site à jour, fabrique l'installateur, vérifie qu'il démarre, puis le publie.
 Ne renomme pas le dépôt : son adresse est inscrite dans les applis installées.
+
+## Version téléphone (Android et iPhone)
+Elle est dans `docs/app` et part avec le site : rien à faire de plus que publier. Adresse : celle du site, suivie de `app/`.
+Elle est fabriquée à partir de l'interface du PC (`src/ui`) et de `src/mobile`. Après un changement : `npm run telephone`.
+Un téléphone n'héberge pas de serveur : ceux que tu crées restent sur ton PC, qui doit être allumé avec Palabre ouvert.
+Essai automatique : `xvfb-run node test/mobile.js` (demande Chrome et le réseau local d'essai).
 
 ## Microsoft Store (gratuit, sans avertissement Windows)
 

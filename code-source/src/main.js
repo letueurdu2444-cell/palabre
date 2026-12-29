@@ -38,7 +38,7 @@ function addresses() {
 }
 const slotOf = (w) => (w === second ? 'test' : 'principal');
 const REPO = (([, u, r]) => `https://github.com/${u}/${r}`)(/^https:\/\/([^.]+)\.github\.io\/([^/]+)/.exec(SITE));
-const info = () => ({ repo: REPO, dev: !app.isPackaged, store: !!process.windowsStore, update: updates ? updates.state() : { can: false }, localKey: hosted?.localKey || null, accounts: accounts.list(), version: app.getVersion(), platform: process.platform, hosting: !!hosted, port: hosted?.port || null, addresses: addresses(), tray: prefs.tray, login: app.getLoginItemSettings().openAtLogin });
+const info = () => ({ site: SITE, repo: REPO, dev: !app.isPackaged, store: !!process.windowsStore, update: updates ? updates.state() : { can: false }, localKey: hosted?.localKey || null, accounts: accounts.list(), version: app.getVersion(), platform: process.platform, hosting: !!hosted, port: hosted?.port || null, addresses: addresses(), tray: prefs.tray, login: app.getLoginItemSettings().openAtLogin });
 
 function startHost() {
   if (hosted) return Promise.resolve(hosted);
@@ -148,6 +148,8 @@ acct('create', async (d, w, wc) => { const a = await accounts.create(wc.id, slot
 acct('login', (d, w, wc) => accounts.login(wc.id, slotOf(w), d));
 acct('resume', (_d, w, wc) => accounts.resume(wc.id, slotOf(w)));
 acct('logout', (_d, w, wc) => accounts.logout(wc.id, slotOf(w)));
+/* Lien pour le téléphone : tout est après le #, donc jamais envoyé au site. */
+acct('lien', (_d, _w, wc) => { const a = accounts.lien(wc.id); readNet(); return `${SITE}app/#c=${Buffer.from(JSON.stringify({ ...a, h: hostMe?.id || '' })).toString('base64url')}`; });
 acct('birth', (d, _w, wc) => accounts.birth(wc.id, d));
 acct('club', (d, _w, wc) => accounts.club(wc.id, d));
 acct('signnet', (d, _w, wc) => accounts.signnet(wc.id, d));

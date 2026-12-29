@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Palabre, pour parler et jouer entre amis</title>
-<meta name="description" content="Messagerie, vocal et partage d'écran pour Windows. Gratuit, avec ton propre serveur.">
+<meta name="description" content="Messagerie, vocal et partage d'écran sur PC, Android et iPhone. Gratuit, avec ton propre serveur.">
 <link rel="icon" href="logo.svg">
 <style>
 @font-face{font-family:Brico;src:url(bricolage.woff2);font-weight:200 800;font-display:swap}
@@ -35,13 +35,16 @@ h2{font-size:clamp(1.9rem,3.6vw,2.9rem);font-weight:700;margin-bottom:.8rem}
 details{border-top:1px solid var(--line);padding:1rem 0}summary{cursor:pointer;font:650 1.12rem Brico}details p{margin-top:.6rem}
 footer{max-width:1400px;margin:0 auto;padding:24px 20px 12px;color:var(--soft);font-size:.95rem;display:flex;flex-wrap:wrap;gap:.6rem 1.6rem}
 @media(max-width:860px){:root{--r:24px}nav{display:none}.top,.voc,.row,.maj{grid-template-columns:minmax(0,1fr)}.top{padding-right:clamp(26px,4.5vw,68px);min-height:0}.top .shot,.half .shot{width:100%}.half .shot{border-radius:14px 14px 0 0}.voc .shot{order:2}}
+
+@media(min-width:861px){.tel .dl{display:none}}.tel .dl{margin:.4rem 0 1.6rem}.tel .shot{border-radius:0;box-shadow:none}.qrt{display:flex;gap:1.1rem;align-items:center;margin:1.2rem 0}.qrt img{border-radius:12px;flex:none}@media(max-width:860px){.qrt{display:none}.tel .dl{margin-top:1.2rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<header><a class="logo" href="#"><img src="logo.svg" width="30" height="30" alt="">Palabre</a><nav aria-label="Pages"><a href="#app">L'appli</a><a href="#maj">Mettre à jour</a><a href="#nouveautes">Nouveautés</a></nav><a class="dl s" data-dl href="#">Télécharger</a></header>
+<header><a class="logo" href="#"><img src="logo.svg" width="30" height="30" alt="">Palabre</a><nav aria-label="Pages"><a href="#app">L'appli</a><a href="#telephone">Téléphone</a><a href="#maj">Mettre à jour</a><a href="#nouveautes">Nouveautés</a></nav><a class="dl s" data-dl href="#">Télécharger</a></header>
 <main>
   <section class="p top"><div><h1>Ton coin à toi pour parler et jouer.</h1><p class="lead">Messages, vocal, caméra et partage d'écran entre amis. Tu crées ton serveur, tu lui donnes ton style.</p><a class="dl" data-dl href="#">Télécharger pour Windows</a><p class="meta" data-meta role="status">Gratuit</p></div><img class="shot" src="ecran-1.webp" width="1280" height="800" alt="Un salon de Palabre avec une discussion en bulles et un sondage"></section>
+  <section class="p voc tel" id="telephone"><img class="shot" loading="lazy" src="ecran-tel.webp" width="1280" height="1040" alt="Palabre sur deux téléphones : la liste des salons et une discussion"><div><h2>Aussi sur ton téléphone</h2><p>Android et iPhone, sans passer par une boutique d'applis. Même compte, mêmes serveurs, mêmes amis que sur ton PC.</p><p class="qrt"><img src="tel-qr.svg" width="150" height="150" alt="QR code vers la version téléphone"><span>Vise ce code avec l'appareil photo de ton téléphone.</span></p><a class="dl" href="app/">Ouvrir sur ce téléphone</a><details><summary>L'installer sur Android</summary><p>Ouvre la page dans Chrome, touche les trois points en haut à droite, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».</p></details><details><summary>L'installer sur iPhone</summary><p>Ouvre la page dans Safari, touche le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil ». Ouvre ensuite Palabre avec sa nouvelle icône.</p></details><details><summary>Retrouver mon compte du PC</summary><p>Sur le PC : Réglages, puis Téléphone, puis « Afficher mon code ». Sur le téléphone : « J'ai déjà Palabre sur mon PC ». Tes serveurs restent sur ton PC, il doit donc être allumé avec Palabre ouvert.</p></details></div></section>
   <section class="p voc" id="app"><img class="shot" loading="lazy" src="ecran-4.webp" width="1280" height="800" alt="Un salon vocal où six personnes sont assises en cercle"><div><h2>Le vocal, assis en cercle</h2><p>Tout le monde se voit autour de la même table, et tu repères tout de suite qui parle.</p><ul><li>Caméra et partage d'écran jusqu'à 60 images par seconde</li><li>Le temps passé s'affiche pour chacun</li></ul></div></section>
   <div class="row">
     <section class="p half"><h2>Une porte pour accueillir</h2><p>Les nouveaux arrivent devant ta porte. Ils ne voient le reste qu'une fois entrés.</p><ul><li>Quatre styles de porte, avec code secret si tu veux</li><li>Règlement à accepter, galerie d'images et pages libres</li></ul><img class="shot" loading="lazy" src="ecran-5.webp" width="1280" height="800" alt="Une porte ouverte dans une clairière, à l'entrée d'un serveur Palabre"></section>
@@ -70,7 +73,7 @@ footer{max-width:1400px;margin:0 auto;padding:24px 20px 12px;color:var(--soft);f
       <details><summary>Comment rejoindre un ami ?</summary><p>Crée ton compte et donne-lui ton pseudo : il peut t'ajouter en ami ou t'inviter directement dans son serveur. Tu peux aussi cliquer sur « Ajouter un serveur », puis « Rejoindre », et coller son code. Son PC doit être allumé avec Palabre ouvert.</p></details></section>
   </div>
 </main>
-<footer><span>Palabre, pour Windows 10 et 11</span><a data-code href="#">Code source</a><a data-all href="#">Toutes les versions</a><a href="admin.html">Espace admin</a></footer>
+<footer><span>Palabre, pour Windows 10 et 11, Android et iPhone</span><a data-code href="#">Code source</a><a data-all href="#">Toutes les versions</a><a href="admin.html">Espace admin</a></footer>
 <script>
 // L'adresse du dépôt se déduit de celle du site : pseudo.github.io/depot
 const own = location.hostname.split('.')[0], repo = location.pathname.split('/')[1] || own + '.github.io', base = `https://github.com/${own}/${repo}`, $$ = (s) => document.querySelectorAll(s);
@@ -82,7 +85,7 @@ fetch(`https://api.github.com/repos/${own}/${repo}/releases/latest`).then(async 
   if (r.status === 404) { meta.textContent = 'La première version arrive bientôt.'; $$('[data-dl]').forEach((a) => { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }); return; }
   if (!r.ok) return; const d = await r.json(), f = d.assets.find((x) => x.name === 'Palabre-Installation.exe');
   meta.textContent = `Version ${d.tag_name.replace(/^v/, '')} du ${new Date(d.published_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}${f ? `, ${Math.round(f.size / 1048576)} Mo` : ''}. Gratuit.`;
-}).catch(() => {}).finally(() => { if (!/Windows/.test(navigator.userAgent)) meta.textContent += ' Palabre marche uniquement sur PC Windows.'; });
+}).catch(() => {}).finally(() => { if (/Android|iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)) { document.querySelectorAll('[data-dl]').forEach((a) => { a.href = 'app/'; a.removeAttribute('aria-disabled'); a.textContent = a.classList.contains('s') ? 'Ouvrir' : 'Ouvrir sur ce téléphone'; }); meta.textContent = 'Gratuit, sur Android et iPhone'; } else if (!/Windows/.test(navigator.userAgent)) meta.textContent += ' La version à télécharger est pour Windows. Sur téléphone, Palabre s’ouvre depuis cette page.'; });
 fetch('nouveautes.json').then((r) => r.json()).then((l) => { for (const n of l.slice(0, 3)) { const a = document.createElement('article'), b = document.createElement('b'), d = document.createElement('div'), h = document.createElement('h3'), u = document.createElement('ul'); b.textContent = n.version; h.textContent = n.titre; for (const p of n.points) { const i = document.createElement('li'); i.textContent = p; u.append(i); } d.append(h, u); a.append(b, d); document.getElementById('news').append(a); } }).catch(() => { document.getElementById('nouveautes').hidden = true; });
 </script>
 </body>

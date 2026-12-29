@@ -26,7 +26,7 @@ class Host {
   async auth(opt = {}) {
     const h = await this.req('auth.hello'); await Net.pin(this, h.server);
     const r = await this.req('auth.key', { pub: S.acct.pub, sig: await desk.acct('sign', { server: h.server, nonce: h.nonce }), name: S.acct.name, minor: S.acct.minor, ...opt, local: this.local ? S.info.localKey : undefined });
-    this.id = h.server; this.passe = !!r.ready.passe; this.relay = r.ready.relay || this.relay || ''; this.token = r.token; this.tries = 0; Net.load(this, r.ready); this.ok = true; if (S.acct.club) { const c = await this.req('me.club', { code: S.acct.club }).catch(() => null); if (c && this.local) S.me = { ...S.me, club: true, clubE: c.e, clubB: c.b }; } return r;
+    this.id = h.server; this.passe = +r.ready.passe || 0; this.relay = r.ready.relay || this.relay || ''; this.token = r.token; this.tries = 0; Net.load(this, r.ready); this.ok = true; if (S.acct.club) { const c = await this.req('me.club', { code: S.acct.club }).catch(() => null); if (c && this.local) S.me = { ...S.me, club: true, clubE: c.e, clubB: c.b }; } return r;
   }
   /* Par le réseau Palabre, on est prévenu du retour de l'hôte : on l'appelle donc rarement. */
   retry(ms) { clearTimeout(this.timer); if (this.tries > 2 && this.relay && R.ok && !isRelay(this.base)) this.base = relayOf(this.relay); this.timer = setTimeout(async () => { try { await this.open(); await this.auth(); Net.back(this); } catch { this.shut(); this.tries++; if (Net.hosts.includes(this)) this.retry(); } }, ms ?? (isRelay(this.base) ? Math.min(900000, 1500 * 4 ** this.tries) : Math.min(15000, 800 * 2 ** this.tries))); }
@@ -35,11 +35,12 @@ class Host {
 }
 const Net = {
   hosts: [], on: {},
-  get home() { return this.hosts[0]; },
+  get home() { return this.hosts[0]; }, get big() { return this.hosts[0]; }, // « big » : le PC qui héberge ; sur téléphone, le PC lié
+
   parse(addr) {
     let a = String(addr || '').trim().replace(/\/+$/, ''), code = ''; const sec = /^(https|wss):\/\//i.test(a); a = a.replace(/^[a-z]+:\/\//i, '');
     const i = a.indexOf('/'); if (i > 0) { code = a.slice(i + 1).trim(); a = a.slice(0, i); } else if (/^[A-Z0-9]{10}$/i.test(a)) return { base: this.home.base, code: a };
-    if (!a || !/^[\w.\-:[\]]+$/.test(a)) throw new Error('Invitation invalide. Exemple : 192.168.1.20:4780/ABCDE23456');
+    if (!a || !/^[\w.\-:[\]]+$/.test(a)) throw new Error('Invitation invalide. Exemple : 192.168.1.20:4780/ABCDE23456'); if (window.MOB && !sec) throw new Error('Sur téléphone, il faut une invitation par le réseau Palabre : demande à ton ami le code court à 10 caractères.');
     if (!sec && !/:\d+$/.test(a)) a += ':4780'; return { base: (sec ? 'https://' : 'http://') + a, code };
   },
   /* Un serveur connu qui réapparaît à une autre adresse demande confirmation : ça évite qu'un inconnu se fasse passer pour lui. */
@@ -68,19 +69,20 @@ const Net = {
     for (const k of ['avatar', 'banner']) if (m[k]) try { const b = await (await fetch(this.file(m[k], this.home))).blob(); d[k] = (await this.upload(new File([b], k), null, h)).id; } catch { /* sans image */ }
     await h.req('me.update', d).catch(() => {});
   },
-  save() { desk.acct('hosts', this.hosts.filter((h) => !h.local).map((h) => ({ base: h.base, id: h.id || h.want, relay: h.relay }))).catch(() => {}); },
+  /* Prévient aussi l'autre appareil de la même personne (PC ou téléphone). */
+  save() { const now = new Set(this.hosts.filter((h) => !h.local).map(hostIdOf).filter((x) => x && x !== R.host)), old = this.kept || now; this.kept = now; const add = [...now].filter((x) => !old.has(x)), del = [...old].filter((x) => !now.has(x)), b = this.big; if (b?.ok && !b.pocket && (add.length || del.length)) b.req('me.hosts', { ...(add.length ? { add } : {}), ...(del.length ? { del } : {}) }).catch(() => {}); desk.acct('hosts', this.hosts.filter((h) => !h.local).map((h) => ({ base: h.base, id: h.id || h.want, relay: h.relay }))).catch(() => {}); },
   drop(h) { h.shut(); this.hosts = this.hosts.filter((x) => x !== h); S.spaces = S.spaces.filter((s) => s._h !== h); S.dms = S.dms.filter((d) => d._h !== h); this.save(); },
   stop() { this.hosts.forEach((h) => h.shut()); this.hosts = []; },
   find(d) {
-    if (d._h) return d._h; const c = d.chan && ofChan(d.chan); if (c) return c._h; if (d.space) return S.spaces.find((s) => s.id === d.space)?._h || this.home;
-    const g = d.id && S.dms.find((x) => x.id === d.id); if (g) return g._h; if (d.user) return S.users.get(d.user)?._h || this.home; return this.home;
+    if (d._h) return d._h; const c = d.chan && ofChan(d.chan); if (c) return c._h; if (d.space) return S.spaces.find((s) => s.id === d.space)?._h || this.big;
+    const g = d.id && S.dms.find((x) => x.id === d.id); if (g) return g._h; if (d.user) return S.users.get(d.user)?._h || this.big; return this.big;
   },
   req(op, d = {}) { const h = this.find(d), { _h, ...x } = d; return h ? h.req(op, x) : Promise.reject(new Error('Pas de connexion.')); },
   async go(op, d) { try { return (await this.req(op, d)) ?? true; } catch (e) { toast(e.message, 'bad'); return null; } },
   fire(op, d) { this.req(op, d).catch(() => {}); },
   async mine(d) { const l = await Promise.allSettled(this.hosts.filter((h) => h.ok).map((h) => h.req('me.update', d))); const x = l.find((y) => y.status === 'rejected'); if (x) toast(x.reason.message, 'bad'); return !x; },
   file(id, h) { return `${(h || this.home).base}/f/${id}`; },
-  upload(file, onp, h = this.home) {
+  upload(file, onp, h = this.big) {
     return new Promise((ok, ko) => {
       if (file.size > 50 * 1048576) return ko(new Error(`${file.name} dépasse 50 Mo.`));
       const x = new XMLHttpRequest(); x.open('POST', h.base + '/upload'); x.setRequestHeader('Authorization', h.token); x.setRequestHeader('X-Name', encodeURIComponent(file.name || 'fichier')); x.setRequestHeader('Content-Type', (file.type || 'application/octet-stream').split(';')[0]);

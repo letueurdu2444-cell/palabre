@@ -1,7 +1,7 @@
 {
   "name": "palabre",
   "productName": "Palabre",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Messagerie, vocal et partage d'écran, avec ton propre serveur intégré",
   "author": "Palabre",
   "private": true,
@@ -10,6 +10,7 @@
     "start": "electron .",
     "server": "node src/server/standalone.js",
     "assets": "node build/assets.js",
+    "telephone": "node build/mobile.js",
     "exe": "electron-builder --win portable --x64",
     "installateur": "electron-builder --win nsis --x64"
   },
@@ -17,6 +18,7 @@
     "appId": "app.palabre.desktop",
     "files": [
       "src/**/*",
+      "!src/mobile",
       "LICENCE.txt",
       "LICENCES-TIERCES.txt"
     ],
@@ -24,6 +26,7 @@
       "fr",
       "en-US"
     ],
+    "beforePack": "build/beforePack.js",
     "afterPack": "build/afterPack.js",
     "win": {
       "icon": "build/icon.ico",

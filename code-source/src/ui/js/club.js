@@ -56,6 +56,6 @@ function adm(st, code = '') {
   <div class="row end"><button class="b" data-act="admSave">Sauvegarder la clé</button><button class="b go" data-act="admPub">Publier sur GitHub</button></div>`, 'admm');
 }
 Object.assign(F, {
-  club: (d, f) => busy(f, async () => { const r = await Net.home.req('me.club', { code: d.code }); S.acct = await desk.acct('club', { code: d.code.trim() }); for (const h of Net.hosts) if (h.ok && !h.local) h.req('me.club', { code: d.code }).catch(() => {}); S.me = { ...S.me, club: true, clubE: r.e, clubB: r.b }; beep([[523, .1], [659, .1], [784, .3]], 0.08); toast('Bienvenue dans le Club !'); clubDraw(); }),
+  club: (d, f) => busy(f, async () => { const r = await Net.big.req('me.club', { code: d.code }); S.acct = await desk.acct('club', { code: d.code.trim() }); for (const h of Net.hosts) if (h.ok && !h.local) h.req('me.club', { code: d.code }).catch(() => {}); S.me = { ...S.me, club: true, clubE: r.e, clubB: r.b }; beep([[523, .1], [659, .1], [784, .3]], 0.08); toast('Bienvenue dans le Club !'); clubDraw(); }),
   admset: async (d) => adm(await admDo('set', d)), admcode: async (d) => { const r = await admDo('code', d); adm(r, r.code); }, admvit: async (d) => adm(await admDo('show', d)),
 });
